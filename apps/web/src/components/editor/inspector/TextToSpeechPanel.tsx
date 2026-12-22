@@ -28,9 +28,17 @@ import { VoiceBrowser } from "./VoiceBrowser";
 import { ModelSelector } from "./ModelSelector";
 import { EnhancedTextPreview } from "./EnhancedTextPreview";
 import { AudioResult } from "./AudioResult";
+import { SapieLabTtsPanel } from "../../../sapielab/SapieLabTtsPanel";
 import { useT } from "@openreel/i18n/react";
 
-export const TextToSpeechPanel: React.FC = () => {
+export const TextToSpeechPanel: React.FC = () =>
+  import.meta.env.VITE_SAPIELAB_TTS === "0" ? (
+    <LegacyTextToSpeechPanel />
+  ) : (
+    <SapieLabTtsPanel />
+  );
+
+const LegacyTextToSpeechPanel: React.FC = () => {
   const t = useT();
   const {
     defaultLlmProvider,

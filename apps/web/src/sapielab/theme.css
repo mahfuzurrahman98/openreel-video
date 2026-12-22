@@ -1,0 +1,93 @@
+/* ============================================================
+   SapieLab Theme Overrides for OpenReel Video Studio
+   Isolated in src/sapielab/ so upstream OpenReel merges stay conflict-free.
+   ============================================================ */
+
+html:root,
+html[data-theme="light"] {
+  --bg: oklch(0.9818 0.0054 95.0986);
+  --bg-1: #ffffff;
+  --bg-2: oklch(0.955 0.008 95);
+  --bg-3: oklch(0.9245 0.0138 92.9892);
+  --bg-elev: #ffffff;
+  --border: oklch(0.8847 0.0069 97.3627);
+  --border-strong: oklch(0.79 0.012 97);
+  --fg: oklch(0.24 0.015 95);
+  --fg-2: oklch(0.38 0.018 96);
+  --fg-3: oklch(0.5341 0.0078 97.4503);
+  --fg-muted: oklch(0.58 0.008 97);
+  --hover: oklch(0.9341 0.0153 90.239);
+  --selected: color-mix(in oklch, oklch(0.6171 0.1375 39.0427) 14%, #ffffff);
+  --track-bg: oklch(0.9665 0.0067 97.3521);
+  --tl-bg: #ffffff;
+
+  /* SapieLab warm orange brand accent */
+  --accent: oklch(0.6171 0.1375 39.0427);
+  --accent-strong: oklch(0.5583 0.145 39);
+  --accent-soft: color-mix(in oklch, oklch(0.6171 0.1375 39.0427) 14%, #ffffff);
+  --accent-fg: #ffffff;
+  --accent-glow: color-mix(in oklch, oklch(0.6171 0.1375 39.0427) 35%, transparent);
+  --waveform: oklch(0.65 0.13 39 / 0.85);
+  --c-audio: #ea580c;
+
+  /* Legacy shadcn HSL tokens (used by bg-background, text-primary, bg-primary, etc.) */
+  --background: 48 33% 97%;
+  --foreground: 40 12% 18%;
+  --card: 48 25% 99%;
+  --card-foreground: 40 12% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 40 12% 16%;
+  --primary: 18 76% 48%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 42 18% 92%;
+  --secondary-foreground: 40 10% 24%;
+  --muted: 42 18% 93%;
+  --muted-foreground: 40 6% 44%;
+  --input: 42 12% 84%;
+  --ring: 18 76% 48%;
+}
+
+html[data-theme="dark"],
+html.dark {
+  --bg: oklch(0.2213 0.0038 106.707);
+  --bg-1: oklch(0.2679 0.0036 106.6427);
+  --bg-2: oklch(0.2928 0.0018 106.5092);
+  --bg-3: oklch(0.325 0.004 106.6);
+  --bg-elev: oklch(0.3085 0.0035 106.6039);
+  --border: oklch(0.3618 0.0101 106.8928);
+  --border-strong: oklch(0.4336 0.0113 100.2195);
+  --fg: oklch(0.9576 0.0027 106.4494);
+  --fg-2: oklch(0.82 0.01 99);
+  --fg-3: oklch(0.68 0.012 99);
+  --fg-muted: oklch(0.55 0.01 99);
+  --hover: oklch(0.31 0.005 106);
+  --selected: color-mix(in oklch, oklch(0.6724 0.1308 38.7559) 22%, oklch(0.2679 0.0036 106.6427));
+  --track-bg: oklch(0.2 0.003 106.7);
+  --tl-bg: oklch(0.175 0.003 106.7);
+  --stage-bg: oklch(0.155 0.003 106.7);
+
+  /* SapieLab warm orange brand accent (dark mode) */
+  --accent: oklch(0.6724 0.1308 38.7559);
+  --accent-strong: oklch(0.6171 0.1375 39.0427);
+  --accent-soft: oklch(0.6724 0.1308 38.7559 / 0.22);
+  --accent-fg: oklch(0.99 0 0);
+  --accent-glow: oklch(0.6724 0.1308 38.7559 / 0.45);
+  --waveform: oklch(0.72 0.13 39 / 0.85);
+  --c-audio: #f97316;
+
+  /* Legacy shadcn HSL tokens (SapieLab warm dark charcoal + orange primary) */
+  --background: 45 4% 14%;
+  --foreground: 45 8% 95%;
+  --card: 45 4% 17%;
+  --card-foreground: 45 10% 96%;
+  --popover: 45 4% 19%;
+  --popover-foreground: 45 8% 93%;
+  --primary: 18 76% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 45 4% 22%;
+  --secondary-foreground: 45 8% 94%;
+  --muted: 45 4% 12%;
+  --muted-foreground: 45 6% 68%;
+  --input: 45 5% 28%;
+  --ring: 18 76% 55%;
+}

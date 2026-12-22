@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { MobileBlocker, isMobileBrowser, supportsBrowserEditing } from "./components/MobileBlocker";
 import "./index.css";
+import "./sapielab/bootstrap";
 import { AppProviders } from "./components/AppProviders";
 import { registerServiceWorker } from "./services/service-worker";
 import { initCustomFonts } from "./components/editor/inspector/font-options";

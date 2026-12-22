@@ -81,7 +81,7 @@ const FORMAT_OPTIONS: FormatOption[] = [
     description: "TikTok, Reels, Shorts",
     dimensions: "1080 × 1920",
     icon: Smartphone,
-    gradient: "from-emerald-500/20 to-teal-500/20",
+    gradient: "from-orange-500/20 to-amber-500/20",
   },
   {
     id: "horizontal",
@@ -171,6 +171,7 @@ const OpenReelLogo: React.FC<{ className?: string }> = ({ className = "" }) => (
     />
   </svg>
 );
+void OpenReelLogo;
 
 type ViewMode = "home" | "templates" | "recent";
 
@@ -363,8 +364,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ initialTab }) => {
   const nativeDownload = isDesktopRuntime() ? window.openreel?.appleSiliconDownload : undefined;
   return (
     <div className="fixed inset-0 z-50 bg-background overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(34,197,94,0.05),transparent_60%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(34,197,94,0.03),transparent_50%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(234,88,12,0.08),transparent_60%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(249,115,22,0.05),transparent_50%)]" />
 
       <div data-testid="welcome-scroller" className="relative h-full overflow-y-auto">
         <div className="flex min-h-full flex-col items-center px-6 py-4">
@@ -376,11 +377,26 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ initialTab }) => {
               )}
             >
               <div className={cn("flex items-center gap-3", compact ? "mb-2" : "mb-6")}>
-                <div className={cn("text-primary", compact ? "w-10 h-10" : "w-12 h-12")}>
-                  <OpenReelLogo className="w-full h-full" />
+                <div
+                  className={cn(
+                    "rounded-full flex items-center justify-center bg-primary text-primary-foreground shadow-md",
+                    compact ? "w-10 h-10" : "w-12 h-12",
+                  )}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={compact ? "w-5 h-5" : "w-6 h-6"}
+                  >
+                    <path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" />
+                  </svg>
                 </div>
                 <span className="font-semibold text-xl text-text-primary tracking-tight">
-                  Open Reel Video
+                  SapieLab Video Studio
                 </span>
               </div>
 
