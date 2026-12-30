@@ -8,6 +8,7 @@ import { EDITING_FRAME_RATE_OPTIONS } from "../editing-frame-rate";
 import { AudioOutputSelect } from "./AudioOutputSelect";
 import { LanguageSection } from "./LanguageSection";
 import { useT } from "@openreel/i18n/react";
+import { IS_SAPIECUT } from "../../../sapielab/brand";
 
 const ASPECT_PRESETS = [
   { label: "16:9 Landscape (1080p)", width: 1920, height: 1080 },
@@ -93,6 +94,8 @@ export function GeneralPanel() {
       <div className="flex flex-col gap-2"><div className="min-w-0"><Label className="text-xs">{t("Playback device")}</Label><p className="mt-1 text-[11px] leading-4 text-fg-2">{t("Choose the speakers or headphones used for preview. Remembered between sessions; falls back to the system default if the device is unplugged.")}</p></div>
         <AudioOutputSelect testId="prefs-audio-output" className="w-full max-w-[320px]" /></div>
     </section>
+    {!IS_SAPIECUT && (
+    <>
     <hr className="border-border" />
     <section className="space-y-3" aria-labelledby="connection-settings-heading"><h3 id="connection-settings-heading" className="text-sm font-medium">{t("AI Connections")}</h3><p className="text-xs leading-5 text-fg-2">{t("Connect a compatible endpoint you control. OpenReel does not choose a vendor or model for you.")}</p>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><span className="text-xs text-fg-2">{t("Text to Speech/Voice To Speech/Sound Effects")}</span><PreferenceSelect label={t("Text to Speech provider")} value={preferences.defaultTtsProvider} onChange={value => useSettingsStore.getState().setDefaultTtsProvider(value as TtsProvider)} options={SERVICE_REGISTRY.filter(service => service.id === "elevenlabs").map(service => ({ value: service.id, label: service.label }))} /></div>
@@ -104,5 +107,7 @@ export function GeneralPanel() {
       </Card> : <Card className="rounded-md border-dashed bg-bg-2 p-3 text-xs text-fg-2 shadow-none">{t("Choose an API format to configure your host and model.")}</Card>}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h4 className="text-xs text-fg-2">{t("AI Aggregator")}</h4><p className="mt-1 text-[11px] leading-4 text-fg-2">{t("Video/image generation, upscaling, and creative AI tools")}</p></div><PreferenceSelect label={t("AI Aggregator provider")} value={preferences.defaultAggregator} onChange={value => useSettingsStore.getState().setDefaultAggregator(value as AggregatorProvider)} options={aggregatorProviders.map(service => ({ value: service.id, label: service.label }))} /></div>
     </section>
+    </>
+    )}
   </div>;
 }

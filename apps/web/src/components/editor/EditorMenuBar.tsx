@@ -404,7 +404,7 @@ export function EditorMenuBar({
       { label: t("Documentation"), action: () => { window.open(DOCS_URL, "_blank", "noopener,noreferrer"); } },
       { label: t("Report an issue"), action: () => { window.open(ISSUES_URL, "_blank", "noopener,noreferrer"); } },
       null,
-      { label: t("About OpenReel"), action: () => setAboutOpen(true) },
+      { label: t("About SapieCut"), action: () => setAboutOpen(true) },
       ...(window.openreel?.platform === "desktop"
         ? [
             null,

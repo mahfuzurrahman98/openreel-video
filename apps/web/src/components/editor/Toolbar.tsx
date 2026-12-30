@@ -12,6 +12,7 @@ import { EditorExportControl } from "./EditorExportControl";
 import { getQuickExportPresets, type QuickExportPresetId } from "../../services/quick-export-presets";
 import { WorkspaceSaveStatus } from "./WorkspaceSaveStatus";
 import { EditorMenuBar } from "./EditorMenuBar";
+import { SapieCutLogo } from "../../sapielab/SapieCutLogo";
 import React, { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { X } from "@/icons/lucide-compat";
 import { useProjectStore } from "../../stores/project-store";
@@ -306,7 +307,7 @@ export const Toolbar: React.FC = () => {
           state={exportState} disabled={false} compact onOpen={openExportDialog} onCancel={handleCancelExport} onDismissError={resetError} />}
         menu={<EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)}/>}
       /> : <><ProjectSwitcher trigger={<ShadcnButton variant="ghost" className="workspace-brand p-0 h-auto" aria-label={t("Project menu")}>
-        <img src={`${import.meta.env.BASE_URL}icons/editor-reel.svg`} alt="" />OpenReel
+        <SapieCutLogo size="sm" />
       </ShadcnButton>} />
       <EditorMenuBar onExport={openExportDialog} onQuickExport={handleQuickExport} onCompress={() => setIsCompressOpen(true)} />
       <div className="workspace-project">
