@@ -262,14 +262,22 @@ export class ExportEngine {
     }
 
     const encoderBackendFactory = getEncoderBackendFactory();
-    const backend: EncoderBackend = encoderBackendFactory
-      ? encoderBackendFactory(this.mediabunny)
-      : new WebCodecsBackend(this.mediabunny!, {
-          ...webCodecsEncoderOptions(fullSettings.encoderChoice),
-          ...(exportOptions.encoderPreference === "prefer-software" && !isHardwareChoice(fullSettings.encoderChoice)
-            ? { hardwareAcceleration: "prefer-software" as const }
-            : {}),
-        });
+    let backend: EncoderBackend;
+    try {
+      backend = encoderBackendFactory
+        ? await encoderBackendFactory(this.mediabunny)
+        : new WebCodecsBackend(this.mediabunny, {
+            ...webCodecsEncoderOptions(fullSettings.encoderChoice),
+            ...(exportOptions.encoderPreference === "prefer-software" && !isHardwareChoice(fullSettings.encoderChoice)
+              ? { hardwareAcceleration: "prefer-software" as const }
+              : {}),
+          });
+    } catch (error) {
+      return {
+        success: false,
+        error: this.createError("ENCODER_INIT_FAILED", error instanceof Error ? error.message : String(error), "preparing"),
+      };
+    }
 
     if (backend.normalizesProResToH264 && isVendorEncoder(fullSettings.encoderChoice)) {
       throw new Error("Selecting a specific hardware encoder requires the desktop app.");
@@ -527,6 +535,7 @@ export class ExportEngine {
               fullSettings.height,
               ...(fullSettings.burnInTimecode?.enabled ? [{ timecodeBurnIn: fullSettings.burnInTimecode }] : []),
             ), abortController.signal, "rendering", (lateFrame) => lateFrame.image.close(), RENDER_FRAME_WATCHDOG_MS);
+        mediaEngine.closeIdleExportDecoders();
         renderMsTotal += performance.now() - renderStart;
         if (frame === segment.startFrame && segment.startFrame === 0) phase("first-frame-rendered");
         const shouldUpscale = this.shouldApplyUpscaling(project, fullSettings);
@@ -740,8 +749,9 @@ export class ExportEngine {
     if (isBroadcastCodec(settings.codec) || wantsMonoTracks(settings.broadcast) || settings.broadcast?.mxfPattern === "opatom") return null;
     // Stream-copied source packets carry the source's colour, so a Rec.2020 / HDR export re-renders everything.
     if (outputColorForExport(project, settings.hdr)) return null;
-    // Two-pass VBR analyses and re-encodes every frame, so it cannot share the stream-copied spans.
-    if (effectiveRateControl(settings) === "vbr2") return null;
+    // Copied packets keep their source rate. An explicit target, including
+    // constant bitrate or two-pass encoding, must cover the entire output.
+    if (effectiveRateControl(settings) !== "quality") return null;
     const engine = backend.smartRender.engine ?? "webcodecs";
     if (engine === "webcodecs" && settings.codec !== "h264") return null;
     if (settings.format !== "mp4" && settings.format !== "mov") return null;
@@ -2059,12 +2069,13 @@ export function exportSettingsRequireNativeEncoder(
 /**
  * Desktop routing: everything the browser encoders cannot do, plus HDR (PQ / HLG). The ffmpeg sidecar writes
  * HEVC Main10 with mastering metadata on every machine, while WebCodecs Main10 depends on the GPU and driver.
- * The web build keeps using exportSettingsRequireNativeEncoder, where HDR goes through WebCodecs when it can.
+ * Explicit bitrate controls also need the sidecar for peak caps and two-pass analysis.
+ * Legacy presets without a rate-control override keep their fast WebCodecs path.
  */
 export function desktopExportRequiresNativeEncoder(
-  settings: Pick<VideoExportSettings, "codec" | "format"> & Partial<Pick<VideoExportSettings, "colorDepth" | "pixelFormat" | "hdr" | "broadcast" | "audioSettings">>,
+  settings: Pick<VideoExportSettings, "codec" | "format"> & Partial<Pick<VideoExportSettings, "colorDepth" | "pixelFormat" | "hdr" | "broadcast" | "audioSettings" | "rateControl" | "bitrateMode">>,
 ): boolean {
-  return exportSettingsRequireNativeEncoder(settings) || settings.hdr === "pq" || settings.hdr === "hlg";
+  return exportSettingsRequireNativeEncoder(settings) || settings.hdr === "pq" || settings.hdr === "hlg" || effectiveRateControl(settings) !== "quality";
 }
 
 let exportEngineInstance: ExportEngine | null = null;

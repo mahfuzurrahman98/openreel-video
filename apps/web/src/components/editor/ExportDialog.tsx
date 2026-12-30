@@ -152,6 +152,8 @@ const WEB_EXPORT_GUARDRAIL_MESSAGE =
 
 interface ExportDialogProps {
   isOpen: boolean;
+  /** A fresh, editable review for this opening only. Never starts an export. */
+  initialSettings?: VideoExportSettings;
   onClose: () => void;
   onExport: (
     settings: VideoExportSettings,
@@ -448,6 +450,7 @@ const SmartRenderToggle: React.FC<{ checked: boolean; onCheckedChange: (value: b
 
 export const ExportDialog: React.FC<ExportDialogProps> = ({
   isOpen,
+  initialSettings,
   onClose,
   onExport,
   onAddToQueue,
@@ -462,7 +465,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
 }) => {
   const t = useT();
   const phone = usePhoneEditor();
-  const [advanced, setAdvanced] = useState(false);
+  const [advanced, setAdvanced] = useState(!!initialSettings);
   useEffect(() => {
     if (!isOpen) setAdvanced(false);
   }, [isOpen]);
@@ -525,7 +528,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     null,
   );
   const [activeTab, setActiveTab] = useState<"presets" | "custom" | "reduce" | "stills">(
-    "presets",
+    initialSettings ? "custom" : "presets",
   );
   const [loudness, setLoudness] = useState<LoudnessTargetSettings>(
     DEFAULT_LOUDNESS_TARGET,
@@ -596,9 +599,9 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
 
   const aspectType = getAspectRatioType(projectWidth, projectHeight);
 
-  const [bitrateDraft, setBitrateDraft] = useState("15000");
+  const [bitrateDraft, setBitrateDraft] = useState(String(initialSettings?.bitrate ?? 15000));
   const [encoderBlocked, setEncoderBlocked] = useState(false);
-  const [customSettings, setCustomSettings] = useState<VideoExportSettings>({
+  const [customSettings, setCustomSettings] = useState<VideoExportSettings>(initialSettings ?? {
     format: "mp4",
     codec: "h264",
     encodeMode: "balanced",
@@ -628,7 +631,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
   const sequenceHdr = useProjectStore((state) => sequenceHdrTransfer(state.project.settings));
   const exportSequenceKey = useProjectStore((state) => state.project.activeSequenceId ?? "project");
   useEffect(() => {
-    if (!isOpen || !sequenceHdr || !hdrSupport?.supported) return;
+    if (!isOpen || initialSettings || !sequenceHdr || !hdrSupport?.supported) return;
     // An explicit SDR choice made earlier for this sequence stays, also across closing and reopening the dialog.
     if (hasExportSdrChoice(exportSequenceKey)) return;
     setCustomSettings((prev) =>
@@ -636,16 +639,17 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         ? prev
         : { ...prev, hdr: sequenceHdr, codec: "h265", format: prev.format === "webm" || prev.format === "mkv" ? "mp4" : prev.format },
     );
-  }, [isOpen, sequenceHdr, hdrSupport?.supported, exportSequenceKey]);
+  }, [isOpen, initialSettings, sequenceHdr, hdrSupport?.supported, exportSequenceKey]);
 
   useEffect(() => {
+    if (initialSettings) return;
     setCustomSettings((current) => ({
       ...current,
       width: projectWidth,
       height: projectHeight,
       frameRate,
     }));
-  }, [projectWidth, projectHeight, frameRate]);
+  }, [initialSettings, projectWidth, projectHeight, frameRate]);
 
   const resolutionOptions = useMemo(() => {
     const options = [
@@ -778,6 +782,10 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     };
   }, [activeTab, selectedPreset, reducePlan, customSettings, bitrateDraft]);
 
+  const selectedRate = effectiveRateControl(customSettings);
+  const rateChoice = customSettings.bitrateMode === "cbr" && (!isDesktop || selectedRate === "vbr")
+    ? "cbr"
+    : isDesktop ? selectedRate : "vbr";
   const twoPass = twoPassAvailability(isDesktop, customSettings, workingColorSpace);
   const twoPassAvailable = twoPass.available;
   const twoPassReason = twoPass.available ? null : twoPass.reason;
@@ -1065,8 +1073,13 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     }
     // AV1 and the fixed-rate codecs have no target / max bitrate control: never send a stale VBR choice for them.
     if (["av1", "prores", "dnxhr", "xdcamhd422", "avcintra100"].includes(settings.codec)) {
+      if (settings.rateControl && settings.bitrateMode !== "vbr") settings.bitrateMode = "vbr";
       delete settings.rateControl;
       delete settings.maxBitrate;
+    } else if (settings.bitrateMode === "cbr" && settings.rateControl === "vbr") {
+      // WebCodecs accepts constant mode. The desktop encoder instead takes
+      // matching target and peak values. Derive the cap from the latest edit.
+      settings.maxBitrate = settings.bitrate;
     }
     return {
       settings: applyExportSection(resolveBrowserSettings(settings)),
@@ -1080,6 +1093,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     selectedPreset,
     reducePlan,
     customSettings,
+    isDesktop,
+    workingColorSpace,
     guardrailBlocking,
     validationError,
     capabilityError,
@@ -2302,27 +2317,33 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                         </Label>
                         <select
                           id="export-rate-control"
-                          value={effectiveRateControl(customSettings)}
+                          value={rateChoice}
                           onChange={(event) => {
                             const picked = event.currentTarget.value;
-                            const mode = picked === "vbr2" ? "vbr2" : picked === "vbr" ? "vbr" : "quality";
                             setCustomSettings((current) => {
                               const { maxBitrate: _drop, ...rest } = current;
                               void _drop;
-                              return mode === "quality" ? { ...rest, rateControl: "quality" } : { ...current, rateControl: mode };
+                              if (picked === "quality") return { ...rest, rateControl: "quality", bitrateMode: "vbr" };
+                              if (picked === "cbr") return { ...rest, rateControl: "vbr", bitrateMode: "cbr" };
+                              return {
+                                ...(current.bitrateMode === "cbr" ? rest : current),
+                                rateControl: picked === "vbr2" ? "vbr2" : "vbr",
+                                bitrateMode: picked === "vbr2" ? "vbr2" : "vbr1",
+                              };
                             });
                           }}
                           className="h-8 w-full rounded border border-border bg-bg-2 px-2 text-xs"
                           data-testid="export-rate-control-mode"
                         >
-                          <option value="quality">{t("Constant quality")}</option>
+                          {isDesktop && <option value="quality">{t("Constant quality")}</option>}
+                          <option value="cbr">{isDesktop ? t("Match peak to target") : t("Constant bitrate (CBR)")}</option>
                           <option value="vbr">{t("Target bitrate (VBR, 1-pass)")}</option>
                           <option value="vbr2" disabled={!twoPassAvailable} title={twoPassReason ?? undefined} data-testid="export-rate-control-vbr2">
                             {twoPassAvailable ? t("Target bitrate (VBR, 2-pass)") : t("Target bitrate (VBR, 2-pass) - unavailable: {twoPassReason}", { twoPassReason: String(twoPassReason) })}
                           </option>
                         </select>
                       </div>
-                      {effectiveRateControl(customSettings) !== "quality" && (
+                      {isDesktop && (rateChoice === "vbr" || rateChoice === "vbr2") && (
                         <div className="space-y-1.5">
                           <Label htmlFor="export-max-bitrate" className="text-[11px] text-fg-2">
                             {t("Max bitrate (kbps)")}
@@ -2349,7 +2370,11 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                         </div>
                       )}
                       <p className="col-span-2 text-[10px] leading-snug text-fg-muted">
-                        {t("Target bitrate holds the average near the Bitrate above and keeps peaks under the max. The desktop app applies both; the browser applies the average only. Two-pass (desktop, H.264 / H.265) analyses the whole timeline first, keeps a lossless copy on disk, then encodes it to hit the target more precisely; it takes about twice as long and, on clips shorter than about 10 seconds, can overshoot the target by 6-7 %. Not available with Rec.2020 / HDR sequences. AV1 exports use constant quality.")}
+                        {!isDesktop
+                          ? t("CBR requests a steady bitrate. VBR lets the browser use more bits for complex scenes.")
+                          : rateChoice === "cbr"
+                            ? t("The peak follows the target. Simple scenes may use fewer bits.")
+                            : t("Target bitrate holds the average near the Bitrate above and keeps peaks under the max. The desktop app applies both; the browser applies the average only. Two-pass (desktop, H.264 / H.265) analyses the whole timeline first, keeps a lossless copy on disk, then encodes it to hit the target more precisely; it takes about twice as long and, on clips shorter than about 10 seconds, can overshoot the target by 6-7 %. Not available with Rec.2020 / HDR sequences. AV1 exports use constant quality.")}
                       </p>
                     </div>
                   )}

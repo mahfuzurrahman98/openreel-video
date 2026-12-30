@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_VIDEO_SETTINGS,
   checkBrowserExportCapability,
   getDeviceProfile,
   runBenchmark,
@@ -71,6 +72,18 @@ function chooseTab(name: string) {
     ctrlKey: false,
   });
 }
+it("shows prepared settings on Custom, lets the user edit them and waits for confirmation", () => {
+  const initialSettings = { ...DEFAULT_VIDEO_SETTINGS, width: 960, height: 540, frameRate: 25, bitrate: 5250, bitrateMode: "cbr" as const, rateControl: "vbr" as const };
+  const { onExport } = mount({ initialSettings });
+  expect(screen.getByRole("tab", { name: "Custom Settings" })).toHaveAttribute("aria-selected", "true");
+  const input = screen.getByRole("spinbutton", { name: "Bitrate (kbps)" });
+  expect(input).toHaveValue(5250);
+  expect(onExport).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: "6150" } });
+  fireEvent.click(screen.getByRole("button", { name: "Export Video" }));
+  expect(onExport.mock.calls[0][0]).toMatchObject({ width: 960, height: 540, frameRate: 25, bitrate: 6150, maxBitrate: 6150 });
+});
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((yes) => {
@@ -355,6 +368,44 @@ describe("full export controls", () => {
     fireEvent.click(screen.getByTestId("export-bwf-run"));
     expect(onExportAudio).toHaveBeenCalledWith("bwf");
     window.localStorage.removeItem("openreel.export.bwf");
+  });
+
+  it("sends a browser CBR request with the edited target and no unsupported peak control", async () => {
+    vi.stubGlobal("openreel", undefined);
+    const { onExport } = mount();
+    chooseTab("Custom Settings");
+    const mode = screen.getByTestId("export-rate-control-mode");
+    expect(mode).toHaveValue("vbr");
+    fireEvent.change(mode, { target: { value: "cbr" } });
+    fireEvent.change(screen.getByLabelText("Bitrate (kbps)"), { target: { value: "8000" } });
+    expect(screen.queryByTestId("export-max-bitrate")).toBeNull();
+    const button = screen.getByRole("button", { name: "Export Video" });
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(checkBrowserExportCapability).toHaveBeenLastCalledWith(
+      expect.objectContaining({ bitrateMode: "cbr", bitrate: 8000 }), undefined, expect.any(Boolean),
+    );
+    fireEvent.click(button);
+    expect(onExport).toHaveBeenCalledWith(
+      expect.objectContaining({ bitrateMode: "cbr", rateControl: "vbr", bitrate: 8000, maxBitrate: 8000 }), "download",
+    );
+  });
+
+  it("tracks the equal peak on desktop and clears the cap on returning to quality", () => {
+    const { onExport } = mount();
+    chooseTab("Custom Settings");
+    const mode = screen.getByTestId("export-rate-control-mode");
+    fireEvent.change(mode, { target: { value: "cbr" } });
+    fireEvent.change(screen.getByLabelText("Bitrate (kbps)"), { target: { value: "23000" } });
+    expect(screen.queryByTestId("export-max-bitrate")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Export Video" }));
+    expect(onExport).toHaveBeenLastCalledWith(
+      expect.objectContaining({ bitrateMode: "cbr", rateControl: "vbr", bitrate: 23000, maxBitrate: 23000 }), "file",
+    );
+    fireEvent.change(mode, { target: { value: "quality" } });
+    fireEvent.click(screen.getByRole("button", { name: "Export Video" }));
+    const settings = onExport.mock.calls.at(-1)?.[0];
+    expect(settings).toMatchObject({ rateControl: "quality", bitrateMode: "vbr" });
+    expect(settings.maxBitrate).toBeUndefined();
   });
 
   it("shows two-pass VBR disabled with the reason in the browser", async () => {

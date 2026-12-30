@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { loadEngineModules } from "./services/lazy-engines";
+import { confirmEditorStartup } from "./services/cache-initial-assets";
 
 type EditorModule = typeof import("./components/editor/EditorInterface");
 
@@ -22,6 +23,13 @@ export function loadEditorModule(): Promise<EditorModule> {
       loadEngineModules(),
     ]).then(([module]) => {
       EditorComponent = module.EditorInterface;
+      // The welcome screen can load even if the timeline chunk is missing.
+      // Only promote a web update once both the editor and engines are usable.
+      if (import.meta.env.PROD && !import.meta.env.OPENREEL_DESKTOP_BUILD) {
+        try {
+          confirmEditorStartup();
+        } catch { /* An unavailable worker must never prevent editing. */ }
+      }
       return module;
     });
     editorLoad.catch(() => {

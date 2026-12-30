@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { openMasking } from "./inspector-panels";
 import { E2E_FFMPEG } from "./env";
 import { clickClip, clipsOf, readState, seek, settle } from "./helpers";
 import { openEditorWith } from "./motion-track-lib";
@@ -42,7 +43,7 @@ function generate(): string {
 }
 
 const decode = (file: string, frame: number): Buffer =>
-  execFileSync(E2E_FFMPEG, ["-v", "error", "-i", file, "-vf", `select=eq(n\\,${frame}),scale=${W}:${H}`, "-vsync", "0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 64 * 1024 * 1024 });
+  execFileSync(E2E_FFMPEG, ["-v", "error", "-i", file, "-vf", `select=eq(n\\,${frame}),scale=${W}:${H}`, "-fps_mode", "passthrough", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 64 * 1024 * 1024 });
 
 const isOrange = (r: number, g: number, b: number): boolean => r > 170 && g > 55 && g < 160 && b < 100 && r - b > 100;
 const isCyan = (r: number, g: number, b: number): boolean => b > 140 && b - r > 80 && g > 100;
@@ -114,17 +115,6 @@ async function stabilize(page: Page, clipId: string): Promise<void> {
     )
     .toBe(true);
   await settle(page, 600);
-}
-
-async function openMasking(page: Page, clipId: string): Promise<void> {
-  await clickClip(page, clipId);
-  await settle(page, 500);
-  const effects = page.getByRole("button", { name: /^Expand Effects/ });
-  if (await effects.isVisible().catch(() => false)) await effects.click();
-  const masking = page.getByRole("button", { name: "Expand Masking section" });
-  if (await masking.isVisible().catch(() => false)) await masking.click();
-  await page.getByRole("button", { name: "Expand mask" }).first().click({ timeout: 1500 }).catch(() => undefined);
-  await settle(page, 300);
 }
 
 /** Click the disc on the Program monitor at ANCHOR, track it both ways (default keyframe simplification). */

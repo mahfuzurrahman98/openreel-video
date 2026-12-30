@@ -8,6 +8,8 @@ asar: true
 # Desktop / Cursor / Cline) can spawn it with `node`; unpack it from the asar.
 asarUnpack:
   - dist/mcp-shim/**
+  # AuroraHostClient forks this script from app.asar.unpacked.
+  - dist/aurora-host/**
 directories:
   output: release
 # The generic updater reads the manifests and installers attached to the latest GitHub release.
@@ -25,28 +27,28 @@ extraResources:
     filter:
       - "**/*"
       - "!demos/**" # The campaign films are only served on the web.
+  # Both Mac architectures are built on one host. Ship only the media and
+  # plugin helpers that the running process can select, plus their notices.
   - from: resources/bin
     to: bin
     filter:
-      - "**/*"
+      - "MANIFEST.json"
+      - "*-${arch}/**/*"
   - from: resources/plughost
     to: plughost
     filter:
-      - "**/*"
+      - "*-${arch}/**/*"
   - from: resources/vst3host
     to: vst3host
     filter:
-      - "**/*"
+      - "*.txt"
+      - "*-${arch}/**/*"
   - from: resources/rigging
     to: rigging
     filter:
       - "**/*"
   - from: resources/samples
     to: samples
-    filter:
-      - "**/*"
-  - from: resources/aurora
-    to: aurora
     filter:
       - "**/*"
   - from: LICENSES
@@ -110,6 +112,14 @@ fileAssociations:
 mac:
   category: public.app-category.video
   icon: build/icon.png
+  # The bundled native preview renderer is Mach-O. Other systems use the
+  # portable renderer in the unpacked Aurora host.
+  extraResources:
+    - from: resources/aurora
+      to: aurora
+      filter:
+        - creation_aurora_renderer
+        - libcreation_core.dylib
   target:
     - target: dmg
       arch: [arm64, x64]

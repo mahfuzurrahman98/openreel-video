@@ -61,6 +61,20 @@ pnpm --filter @openreel/desktop perf:playback -- --only playback --profile   # +
 pnpm --filter @openreel/desktop perf:playback -- --root <other checkout>      # A/B against another built checkout
 ```
 
+Use the same generated media on both checkouts when comparing live playback. This example keeps
+the 20-track sequence, replaces the four 4K inputs with 1080p inputs, and turns off idle rendering
+and cache playback for both passes.
+
+```bash
+pnpm --filter @openreel/desktop perf:playback -- --hd --live-only --only playback,memory --keep-media --out hd.json
+```
+
+`--hd` uses a separate fixture directory (`$TMPDIR/orperf-playback-hd-media`). Omit it to run
+the original 4K workload. `--live-only` rejects `--idle-prefill`, missing paints and cache hits.
+Compare `presentedFrames` (distinct sequence frames) with `framesLogged` (all paints) and
+`cachedFrames`. The harness counts a timestamp inside a frame as that frame, matching preview
+and export. Older logs rounded to the nearest frame and may count different frames.
+
 | Part | What it is |
 |---|---|
 | media (ffmpeg, generated once into `--media-dir`, default `$TMPDIR/orperf-playback-media`, deleted afterwards unless `--keep-media`) | 4K H.264 30 and 60 fps, 4K HEVC 30 and 60 fps (VideoToolbox when present), 1080p ProRes 422 (`prores_ks`, skipped when the encoder is missing), a stereo bed; noisy test pattern so decoders do real work |
@@ -718,8 +732,8 @@ alone still left the editor's constructor at 60-66 ms: the audio **service** pro
 
 ### What shipped
 
-1. **A throw-away frame process pays the first-use cost.** The preload inserts a hidden, sandboxed `<iframe>` of the
-   new `openreel-warm://` scheme at `DOMContentLoaded` (about 90 ms in); the main process serves one tiny page that
+1. **A throw-away frame process pays the first-use cost.** The preload originally inserted a hidden, sandboxed `<iframe>` of the
+   new `openreel-warm://` scheme at `DOMContentLoaded` (about 90 ms in). The main process serves one tiny page that
    only runs `new AudioContext()`. A different scheme is a different site, so Chromium gives it its own renderer
    process (the harness does not see it as a window: it is a frame, not a page, which a hidden `WebContentsView`
    would be: Playwright's `firstWindow()` returned it and broke every e2e). Only windows created by `createWindow`
@@ -931,3 +945,82 @@ and clips keep their identity. `packages/core/src/actions/stabilize-tracks.test.
 
 Wall-clock budgets were not judged (load 6-12 > 2.5); the CPU/memory budgets of `perf:budget` all passed
 (`totalChunksCompiled` 54 / 58, `totalCompileCpuMs` 100.1 / 110, `startupCpuMs` 102.6 / 200, `totalCpuMs` 436.9 / 540).
+
+## First launch and upgrades in 2.0.3
+
+The English welcome screen used to wait for the native encoder, whose shared
+chunks also contained the full Czech, Turkish and Chinese dictionaries. The
+desktop build now keeps each full dictionary separate. The main process reads
+the selected JSON file from the app archive. Its entry fell from 3,413,430 to
+732,920 bytes on the arm64 build compared with `12138efe3`.
+
+Opening a project while the editor chunk is loading used to trigger a second
+delay. React could keep the loading indicator visible for about 300 ms even
+when the import finished a few milliseconds after the click. The editor route
+now renders as soon as the shared import resolves. To check this path, compare
+`openreel:editor-mounted` with `openreel:warm-editor` and test clicks on both
+sides of the preload finishing. Measure until the Program canvas and timeline
+ruler are present, since the route can change while the indicator is visible.
+
+Native decoding and path restoration still finish before opening a project.
+The default encoder loads on demand. An immediate export can start the encoder
+probe itself. The speculative probe waits 2.5 seconds after the window appears.
+The mixer and effects share the timeline's audio device when the configured
+sample rate and interactive latency match. Disposing the mixer leaves the
+timeline clock running.
+
+The profile owner moves stale caches out of Chromium's path before startup.
+It sweeps retired directories after 15 seconds and retries on later launches.
+On an M2 Pro, seven alternating runs with 1,000 synthetic 1 KiB cache files
+gave a median of 84.9 ms before and 0.85 ms after for the synchronous migration
+step. This excludes the later disk cleanup.
+
+For a repeatable launch comparison, alternate builds with separate fresh
+profiles and the same display and system language. Set
+`OPENREEL_FORCE_ONBOARDING=1` to include first-run setup. Capture
+`openreel:welcome-visible`, first contentful paint and the first frame with
+both the Program canvas and timeline ruler. The window can appear before any
+of these. Record the first launch of a newly installed bundle separately, since
+a fresh profile does not reset macOS file and signature caches.
+
+```sh
+cd apps/desktop
+OPENREEL_FORCE_ONBOARDING=1 node scripts/perf-harness.mjs --only cold --cold-runs 5 --out /tmp/openreel-first.json
+node scripts/perf-harness.mjs --only trace --trace-runs 3 --out /tmp/openreel-trace.json
+```
+
+## Desktop welcome screen and immediate project creation
+
+Rollup had folded the lazy recovery dialog into the initial desktop bundle.
+That pulled Motion and the editor's Radix controls into every launch. The
+desktop build now keeps those controls separate from the window buttons and
+welcome screen. The audio frame also starts as soon as document parsing
+finishes, so device discovery can overlap deferred module evaluation.
+
+CI checks the raw JavaScript loaded by the desktop production entry,
+its static imports and the HTML preloads on every pull request to main or
+feat/ios-app. The standalone Desktop Readiness runs use the same budget.
+Small changes to shared modules such as the media import queue can cause
+Rollup to include editor controls on the welcome screen. The E2E build
+has a different set of imports, so use a production build for this check.
+
+To repeat the check locally, run
+`pnpm --filter @openreel/desktop build:renderer` followed by
+`pnpm --filter @openreel/desktop bundle:budget` before building the web app
+again. The two targets share an output directory.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Initial JavaScript | 1,496,393 bytes in 10 files | 1,123,216 bytes in 8 files |
+| Process start to welcome button | 552.0 ms | 551.7 ms |
+| Click to timeline ruler | 290.6 ms | 268.9 ms |
+| Process start to timeline ruler | 841.5 ms | 825.1 ms |
+| Engine setup from `engine:modules` to `engine:start` | 97.5 ms | 78.6 ms |
+
+Times are medians of 16 alternating pairs against `96f66ac5` on one M2 Pro
+using Electron 45.5.0, unpackaged production builds and fresh profiles.
+The test waited two animation frames after the horizontal project button
+appeared, clicked it and waited two frames after the ruler appeared.
+Click to timeline improved in 15 pairs. The welcome button appeared at
+about the same time. The test used a hidden window and excluded Finder,
+Gatekeeper and the time to open an existing project.

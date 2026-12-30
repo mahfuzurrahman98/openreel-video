@@ -82,6 +82,74 @@ In-app chat and desktop MCP share the following tools. A model must support tool
 5. Reuse the returned `presetId` with `apply_effect_preset` on another clip. Relative keyframes stretch to fit each shot. Save the project to preserve the preset library.
 6. Check the result with `inspect_frames` and `{"times":[0.25,1.5],"compareEffects":true}`. Each row shows bypass on the left and the edited result on the right. Compare up to four times. Luma is an approximate 0–255 value averaged over a 32 × 18 grid. `meanRgbChange` describes the difference from the previous sample, or the paired bypass image. Avoid interpreting it as a quality score.
 
+### Audio changes you can check
+
+Ask the assistant to pan a shot from left to right over its first two seconds and keep the volume curve. The assistant can call `add_audio_automation` with the clip ID and clip-local seconds.
+
+```json
+{
+  "clipId": "YOUR_CLIP_ID",
+  "lane": "pan",
+  "mode": "replace",
+  "points": [{"time": 0, "value": -1}, {"time": 2, "value": 1}]
+}
+```
+
+`replace` affects only the chosen lane. Use `merge` to keep points at other times. To verify the change, call `sample_keyframes` for the clip with `"times": [0, 1, 2]` and `"includeAudio": true`. A linear sweep passes through the center at one second. Compare the sampled volume to its values before the edit.
+
+### Prepare an export for review
+
+In chat, try “Set up an MP4 at 1280 × 720, 24 fps, 5 Mbps constant bitrate. Show me the settings before exporting.”
+
+The assistant uses `get_export_options` to check formats, codecs and presets available on this machine. For more video presets, pass the returned `nextOffset` as `offset`. It can then call `open_export` with settings like these.
+
+```json
+{
+  "format": "mp4",
+  "codec": "h264",
+  "width": 1280,
+  "height": 720,
+  "frameRate": 24,
+  "bitrateMode": "cbr",
+  "bitrateKbps": 5000
+}
+```
+
+After the turn commits, check **Custom Settings**. Change any field, cancel, or choose **Export Video**. The assistant cannot set a path or overwrite a file with `open_export`. An empty request opens manual setup. Discarding a draft also discards the request.
+
+A bitrate alone selects `vbr1` for one-pass variable bitrate. Peak caps and two-pass `vbr2` require a compatible desktop encoder. Actual output bitrate depends on the footage and encoder. Desktop MCP clients can separately use `queue_export` or `export_video` with the configured permissions.
+
+### Auto Zoom for screen recordings
+
+Select a video clip and open **Inspector → AI → Auto Zoom**. Choose **Find zoom points** to look
+for a cursor coming to rest or a small interface change. The scan runs locally on the source
+video, including imported recordings. It has no access to mouse or keyboard events. Scrolling
+and status messages can produce missed or extra suggestions, especially on longer clips.
+
+Select a timestamp to review the shot. Click the picture to move the target or use the arrow
+keys for small adjustments. Hold Shift for larger steps. The outline shows what fits in the
+frame. Use **Add at playhead** to include a missed action. Remove a point with its × button.
+Choose the magnification, duration and easing, then select **Apply zooms**. Nearby points share
+one camera move. **Remove Auto Zoom** clears the generated position and scale keyframes.
+Undo restores the previous framing. If the clip already has motion keyframes, use a separate shot.
+Save the OpenReel project to keep the focus points editable. Portable edits carry the generated
+position and scale keyframes. They omit the picker settings.
+
+In-app chat scans and frames the current draft. Its changes reach the timeline together when
+the turn succeeds. Desktop MCP edits the open project. In both cases, review the suggestions
+before applying them. A scan samples up to 1,800 frames and suggests up to 64 focus points.
+For long tutorials, split out the section you want to focus on. Frame images requested by
+an in-app model follow your image sharing setting.
+
+1. Call `suggest_auto_zooms` with the clip ID. Each point gives a clip-local time in seconds and
+   normalized coordinates on the original picture, with the origin at the top left.
+2. Check the timeline with `inspect_frames` at `clipStart + time`. Review the moments just
+   before and after the proposed moves too.
+3. Call `apply_auto_zoom` with `clipId`, the returned `analysisId` and the reviewed `points`.
+   For manual placement, provide points directly and omit `analysisId`. Optionally set `zoom`
+   from 1.1 to 4 and `duration` from 0.6 to 10 seconds. A new plan replaces the previous one.
+4. Check the result with `inspect_frames`. Use `remove_auto_zoom` to restore the original framing.
+
 ### Troubleshooting
 
 - **“No API key configured”** — enter a key for the provider currently selected in

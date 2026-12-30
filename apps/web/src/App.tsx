@@ -7,7 +7,10 @@ import {
   Suspense,
 } from "react";
 import { ToastContainer } from "./components/Toast";
+import { BackgroundGenerations } from "./components/BackgroundGenerations";
 import { WelcomeScreen } from "./components/welcome";
+import { RecoveryDialog as WebRecoveryDialog } from "./components/welcome/RecoveryDialog";
+import { DesktopRecoveryDialog } from "./desktop/DesktopRecoveryDialog";
 import { useUIStore } from "./stores/ui-store";
 import { useProjectStore } from "./stores/project-store";
 import { useOnboardingStore } from "./stores/onboarding-store";
@@ -17,30 +20,17 @@ import { useCollabInvite } from "./hooks/useCollabInvite";
 import { useProjectRecovery } from "./hooks/useProjectRecovery";
 import { SOCIAL_MEDIA_PRESETS, type SocialMediaCategory } from "@openreel/core";
 
-import { getLoadedEditor, loadEditorModule } from "./editor-loader";
+import { EditorRoute } from "./EditorRoute";
 import { keyboardShortcuts } from "./services/keyboard-shortcuts";
 import { createEditorProject } from "./services/project-creation";
 import { toast } from "./stores/notification-store";
 import { useSceneDetectionDialogStore } from "./stores/scene-detection-dialog-store";
 import { translateNow } from "@openreel/i18n/translate";
 
-// Polls accepted KieAI generations; loads after first paint so the poller and the KieAI client are not in the startup chunk.
-const KieAIPollerHost = lazy(() => import("./hooks/KieAIPollerHost"));
-
-const LazyEditorInterface = lazy(() =>
-  loadEditorModule().then((m) => ({ default: m.EditorInterface })),
-);
-/** Renders synchronously when the chunk is already loaded (see editor-loader). */
-const EditorInterface: React.FC = () => {
-  const Loaded = getLoadedEditor();
-  return Loaded ? <Loaded /> : <LazyEditorInterface />;
-};
-// Only shown when crash-recovery saves exist; pulls Collapsible (framer-motion), so keep it off the startup entry.
-const RecoveryDialog = lazy(() =>
-  import("./components/welcome/RecoveryDialog").then((m) => ({
-    default: m.RecoveryDialog,
-  })),
-);
+// The first offline restart can be the first time the web app needs this dialog.
+const RecoveryDialog = import.meta.env.OPENREEL_DESKTOP_BUILD
+  ? DesktopRecoveryDialog
+  : WebRecoveryDialog;
 const ScriptViewDialog = lazy(() =>
   import("./components/editor/ScriptViewDialog").then((m) => ({
     default: m.ScriptViewDialog,
@@ -84,7 +74,7 @@ function App() {
   const [isRecovering, setIsRecovering] = useState(false);
   const createNewProject = useProjectStore((state) => state.createNewProject);
   const hasOpenProject = useProjectStore((state) => state.hasOpenProject);
-  const { isChecking, showDialog, availableSaves, recover, dismiss, clearAll } =
+  const { isChecking, showDialog, summary, recover, dismiss, clearAll } =
     useProjectRecovery();
 
   const { route, params, navigate, parsedDimensions, fps } = useRouter();
@@ -276,9 +266,7 @@ function App() {
 
   return (
     <div className="h-screen h-[100dvh] w-screen bg-background text-text-primary overflow-hidden">
-      <Suspense fallback={null}>
-        <KieAIPollerHost />
-      </Suspense>
+      <BackgroundGenerations />
       {isSharePage ? (
         <Suspense
           fallback={<LoadingSpinner message="Loading shared video..." />}
@@ -298,9 +286,7 @@ function App() {
           }
         />
       ) : (
-        <Suspense fallback={<LoadingSpinner message="Loading editor..." />}>
-          <EditorInterface />
-        </Suspense>
+        <EditorRoute fallback={<LoadingSpinner message="Loading editor..." />} />
       )}
       <ToastContainer />
       <Suspense fallback={null}>
@@ -317,10 +303,10 @@ function App() {
           <SearchModal isOpen onClose={closeModal} />
         )}
       </Suspense>
-      {showDialog && availableSaves.length > 0 && (
+      {summary && (
         <Suspense fallback={null}>
           <RecoveryDialog
-            saves={availableSaves}
+            summary={summary}
             onRecover={async (saveId) => {
               // Loading a snapshot updates the store before the hash navigation
               // settles. Claim this /new visit so it cannot replace the snapshot.

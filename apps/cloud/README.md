@@ -2,6 +2,32 @@
 
 Cloudflare Worker API for OpenReel template storage and sharing.
 
+## Connecting the editor
+
+The public editor saves project templates on the device while the hosted
+API is unavailable. Media shares still use the dedicated Pages route.
+For collaboration, enter the address of a server you trust in the
+Collaborate dialog. Invites from the desktop app open in the browser
+and include the selected server in the URL fragment.
+
+To configure templates and collaboration for a self-hosted editor, set
+`VITE_OPENREEL_CLOUD_URL` to the server origin before building the
+renderer. Use a complete origin such as `https://cloud.example.org`
+without a path, credentials or query string. This value is visible in
+the renderer. Keep secrets out of it. Development builds use
+`http://localhost:8787` by default. An empty value disables the default
+cloud server.
+
+Desktop crash uploads are separate. They are off by default. An operator
+can set `OPENREEL_CRASH_ENDPOINT` in the app's launch environment to opt
+in to a trusted collector. Reports may include stack traces and file paths.
+
+The editor's Warp Stabilizer runs locally. Hosts using the older
+`getVidstabEngine()` integration can serve their own ESM builds of
+`ffmpeg-core.js` and `ffmpeg-core.wasm` under `/ffmpeg-vidstab/st/` and
+`/ffmpeg-vidstab/mt/` on the editor origin. The multithreaded build also
+needs `ffmpeg-core.worker.js` in the same directory.
+
 ## Features
 
 - **Template Storage**: Upload and store templates in Cloudflare R2
@@ -18,13 +44,23 @@ cd apps/cloud
 npx wrangler r2 bucket create openreel-templates
 ```
 
-### 2. Deploy Worker
+### 2. Choose how clients reach the Worker
+
+The checked-in configuration uses the `SHARE_SERVICE` binding from the
+[Pages editor](../web/wrangler.toml). Media shares can use this binding
+without a public API hostname. Automatic workers.dev and preview URLs
+are disabled.
+
+If you operate a public API, configure a [route or custom domain](https://developers.cloudflare.com/workers/configuration/routing/)
+you control. Set `VITE_OPENREEL_CLOUD_URL` to its origin when building
+your editor. Review the [browser origins](src/collab/origin.ts) and any
+[R2 CORS rules](../../infra/cloudflare/openreel-r2-cors.json) separately.
+
+### 3. Deploy the Worker
 
 ```bash
 npm run deploy
 ```
-
-The worker will be deployed to: `https://openreel-cloud.<your-subdomain>.workers.dev`
 
 ## API Endpoints
 
@@ -156,10 +192,10 @@ The worker uses Cloudflare R2 for storage with the following configuration:
 
 ## CORS
 
-CORS is configured to allow requests from:
-- `http://localhost:5173` (local development)
-- `https://app.openreel.video` (production)
-- `https://*.openreel-3pq.pages.dev` (Cloudflare Pages previews)
+Review [the origin allowlist](src/collab/origin.ts) before deployment.
+Include the origins of the editors you operate. The editor's cloud URL
+setting only selects the destination and cannot change the worker's
+origin policy.
 
 ## Local Development
 
@@ -179,4 +215,4 @@ Set in `wrangler.jsonc`:
 - Built-in templates (IDs starting with `builtin-`) cannot be deleted
 - Template IDs must be unique
 - All uploads are validated for required fields (id, name, timeline)
-- CORS is restricted to OpenReel domains only
+- Review the local development origins and hosted editor origins before publishing.

@@ -448,6 +448,10 @@ export class VideoEffectsEngine {
   private _fxCtx: OffscreenCanvasRenderingContext2D | null = null;
   private _fxScratchCanvas: OffscreenCanvas | null = null;
   private _fxScratchCtx: OffscreenCanvasRenderingContext2D | null = null;
+  private glowSurfaces: {
+    output: OffscreenCanvasRenderingContext2D;
+    scratch: OffscreenCanvasRenderingContext2D;
+  } | null = null;
   private _shaderAlphaCanvas: OffscreenCanvas | null = null;
   private _shaderAlphaCtx: OffscreenCanvasRenderingContext2D | null = null;
 
@@ -671,6 +675,7 @@ export class VideoEffectsEngine {
   async applyEffects(
     image: ImageBitmap,
     effects: Effect[],
+    options?: { opaquePlayback?: boolean; opaqueExport?: boolean },
   ): Promise<FilterResult> {
     const startTime = performance.now();
     const enabledEffects = effects.filter((e) => e.enabled);
@@ -682,9 +687,13 @@ export class VideoEffectsEngine {
       };
     }
 
-    // Use CPU processing (Canvas2D filters) - reliable and fast for most effects
-    // WebGPU effects pipeline has rendering issues, using CPU for now
-    const result = await this.applyEffectsCPU(image, enabledEffects);
+    const [first, second] = enabledEffects;
+    const glowOnly = enabledEffects.length === 1 && (options?.opaquePlayback || options?.opaqueExport);
+    const glowThenBlur = options?.opaqueExport && enabledEffects.length === 2 && second.type === "gaussian-blur";
+    const glow = this.useGPU && first.type === "glow" && (glowOnly || glowThenBlur)
+      ? this.renderOpaqueGlow(image, first.params, second?.params)
+      : null;
+    const result = glow ?? await this.applyEffectsCPU(image, enabledEffects);
     return {
       image: result,
       processingTime: performance.now() - startTime,
@@ -1495,6 +1504,52 @@ export class VideoEffectsEngine {
   }
 
   /**
+   * Keep glow on reusable surfaces until the last draw. For opaque exports
+   * the existing Gaussian shader can read that surface directly, avoiding
+   * a round trip through a context configured for frequent CPU reads.
+   * Return null on any failure so the caller reruns the original stack.
+   */
+  private renderOpaqueGlow(
+    image: ImageBitmap,
+    params: Record<string, unknown>,
+    blur?: Record<string, unknown>,
+  ): ImageBitmap | null {
+    const { width, height } = image;
+    try {
+      const activeBlur = blur && !isProEffectNeutral("gaussian-blur", blur) ? blur : null;
+      // A rejected shader stays disabled. Skip the first draw on later
+      // frames instead of doing glow twice on machines using the CPU path.
+      if (activeBlur && (VideoEffectsEngine._proGpuSupported === false ||
+        this._proGpuFailed.has("gaussian-blur"))) return null;
+      let pair = this.glowSurfaces;
+      if (!pair || VideoEffectsEngine.needsResize(pair.output.canvas, width, height)) {
+        const output = new OffscreenCanvas(width, height).getContext("2d");
+        const scratch = new OffscreenCanvas(width, height).getContext("2d");
+        if (!output || !scratch || !("filter" in scratch)) return null;
+        pair = this.glowSurfaces = { output, scratch };
+      }
+      const { output, scratch } = pair;
+      if (output.isContextLost?.() || scratch.isContextLost?.()) {
+        this.glowSurfaces = null;
+        return null;
+      }
+      output.globalCompositeOperation = "copy";
+      output.drawImage(image, 0, 0);
+      output.globalCompositeOperation = "source-over";
+      this.applyGlowToContext(output, params, width, height, scratch);
+      if (activeBlur && !this.applyProEffectGpu(output, "gaussian-blur", activeBlur, width, height)) return null;
+      if (output.isContextLost?.() || scratch.isContextLost?.()) {
+        this.glowSurfaces = null;
+        return null;
+      }
+      return output.canvas.transferToImageBitmap();
+    } catch {
+      this.glowSurfaces = null;
+      return null;
+    }
+  }
+
+  /**
    * In-frame bloom. The previous implementation was a CSS `drop-shadow` halo,
    * which only paints outside the alpha silhouette and therefore changed
    * nothing on an opaque video frame. This blurs a contrast-boosted copy
@@ -1507,6 +1562,7 @@ export class VideoEffectsEngine {
     params: Record<string, unknown>,
     width: number,
     height: number,
+    playbackScratch?: OffscreenCanvasRenderingContext2D,
   ): void {
     const radius = Math.max(0, Math.min(100, readEffectNumber(params.radius, 0)));
     const intensity = Math.max(0, Math.min(3, readEffectNumber(params.intensity, 1)));
@@ -1514,7 +1570,7 @@ export class VideoEffectsEngine {
     const color = typeof params.color === "string" ? params.color : "#ffffff";
     const tinted = !/^#?f{3}(f{3})?$/i.test(color.trim());
 
-    const scratch = this.getFxScratchContext(width, height);
+    const scratch = playbackScratch ?? this.getFxScratchContext(width, height);
     scratch.save();
     scratch.setTransform(1, 0, 0, 1, 0, 0);
     scratch.globalCompositeOperation = "copy";
@@ -2159,6 +2215,7 @@ export class VideoEffectsEngine {
     this._fxCtx = null;
     this._fxScratchCanvas = null;
     this._fxScratchCtx = null;
+    this.glowSurfaces = null;
     this._shaderAlphaCanvas = null;
     this._shaderAlphaCtx = null;
     this.initialized = false;

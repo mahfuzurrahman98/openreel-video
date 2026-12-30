@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { RunTurnInput, RunTurnResult } from "@openreel/agent";
+import { beginMediaBatch, pendingMediaBatch } from "../services/import-batch-queue";
 
 const h = vi.hoisted(() => ({
   runTurn: vi.fn(),
+  assertCurrentProject: vi.fn(),
+  unsubscribe: vi.fn(),
+  subscribe: vi.fn((_select: (state: unknown) => boolean, _changed: (current: boolean) => void): (() => void) => h.unsubscribe),
   connection: { provider: "compatible", model: "account-tool-model", baseUrl: "https://gateway.example/v1", apiKey: "test-key" },
   toOpenAITools: vi.fn((_names: Iterable<string>) => []),
   getTool: vi.fn((_name: string): { domain: string } => ({ domain: "read" })),
@@ -14,6 +18,7 @@ const h = vi.hoisted(() => ({
   projectState: { hasOpenProject: true, projectId: "project-a", timelineDuration: undefined as number | undefined,
     targetClips: [] as { id: string; trackId: string; mediaId: string; startTime: number; duration: number }[], legacyUndoSize: 0 },
   undoStackSize: 0,
+  executor: { getHistory: () => ({ getUndoStackSize: (): number => h.undoStackSize }) },
   settings: {
     defaultLlmProvider: "openai-compatible" as string | null,
     llmBaseUrl: "https://gateway.example/v1",
@@ -21,6 +26,7 @@ const h = vi.hoisted(() => ({
     configuredServices: ["openai-compatible"] as string[],
     agentAutoConfirm: false,
     agentDryRun: false,
+    agentFrameImages: true,
   },
 }));
 
@@ -43,7 +49,7 @@ vi.mock("../services/agent/live-host", () => ({
 }));
 
 vi.mock("../services/agent/direct-llm-transport", () => ({ makeDirectBYOKClient: h.makeBYOKClient, validateAIEndpoint: (url: string) => url.replace(/\/(chat\/completions|messages)\/?$/, "").replace(/\/+$/, "") }));
-vi.mock("../services/agent/editing-session", () => ({ EditingSession: class { committed = true;
+vi.mock("../services/agent/editing-session", () => ({ EditingSession: class { committed = true; assertCurrentProject = h.assertCurrentProject;
   getProject() { return { id: h.projectState.projectId, timeline: { tracks: [{ id: "main", clips: h.projectState.targetClips, transitions: [] }], markers: [] }, mediaLibrary: { items: [] } }; }
 } }));
 vi.mock("../services/agent/editing-tools", () => ({ editingToolDefs: () => [], editingToolReadOnly: () => false, executeEditingTool: vi.fn(), EDITING_SYSTEM: "system" }));
@@ -57,15 +63,14 @@ vi.mock("./settings-store", () => ({
 
 vi.mock("./project-store", () => ({
   useProjectStore: {
+    subscribe: h.subscribe,
     getState: () => ({
       hasOpenProject: h.projectState.hasOpenProject,
       project: { id: h.projectState.projectId, timeline: { duration: h.projectState.timelineDuration } },
       undo: h.undo,
       clipUndoStack: Array(h.projectState.legacyUndoSize),
       templateUndoStack: [],
-      actionExecutor: {
-        getHistory: () => ({ getUndoStackSize: () => h.undoStackSize }),
-      },
+      actionExecutor: h.executor,
     }),
   },
 }));
@@ -107,9 +112,85 @@ describe("chat-store", () => {
     h.settings.configuredServices = ["openai-compatible"];
     h.settings.agentAutoConfirm = false;
     h.settings.agentDryRun = false;
+    h.settings.agentFrameImages = true;
     h.undoStackSize = 0;
     h.getTool.mockImplementation((_name: string) => ({ domain: "read" }));
     h.selectToolsForPrompt.mockReturnValue([]);
+  });
+
+  async function queueReview() {
+    const resumed = vi.fn();
+    h.settings.agentAutoConfirm = true;
+    h.runTurn.mockImplementation(impl(async ({ messages, limits, stepReview }) => {
+      expect(limits).toEqual({ maxSteps: 48 });
+      expect(stepReview?.interval).toBe(12);
+      const allowed = await stepReview!.confirm({ completed: 12, additional: 12, finalBatch: false });
+      if (allowed) resumed();
+      return { messages, text: "", toolCalls: 12, stoppedReason: allowed ? "end_turn" : "error", committed: allowed };
+    }));
+    const finished = store().send("Complete this sequence");
+    await vi.waitFor(() => expect(store().pendingConfirm?.kind).toBe("steps"));
+    return { finished, resumed };
+  }
+
+  it("requires a separate decision even with auto-approval and resumes the same turn only once", async () => {
+    const { finished, resumed } = await queueReview();
+    expect(store().status).toBe("awaiting_confirm");
+    store().resolveConfirm("approve_for_turn");
+    store().resolveConfirm("approve");
+    expect(store().pendingConfirm?.kind).toBe("steps");
+    await store().send("duplicate");
+    expect(resumed).not.toHaveBeenCalled();
+    store().resolveConfirm("continue");
+    store().resolveConfirm("continue");
+    await finished;
+    expect(h.runTurn).toHaveBeenCalledTimes(1);
+    expect(resumed).toHaveBeenCalledTimes(1);
+    expect(store().lastTurnCommitted).toBe(true);
+    expect(store().pendingConfirm).toBeNull();
+  });
+
+  it.each(["stop", "switch", "reset", "delete", "stop after continue"])("cancels a pending extension on %s", async (action) => {
+    const { finished, resumed } = await queueReview();
+    if (action === "switch") store().setProjectContext("project-b");
+    else if (action === "delete") store().deleteConversation(store().currentConversationId!);
+    else if (action === "reset") store().reset();
+    else {
+      if (action === "stop after continue") store().resolveConfirm("continue");
+      store().stop();
+    }
+    store().resolveConfirm("continue");
+    await finished;
+    expect(resumed).not.toHaveBeenCalled();
+    expect(store().status).toBe("idle");
+    expect(store().lastTurnCommitted).toBe(false);
+    expect(store().pendingConfirm).toBeNull();
+  });
+
+  it("releases the turn if the same project reopens while chat is hidden", async () => {
+    const { finished, resumed } = await queueReview();
+    const [current, changed] = h.subscribe.mock.calls.at(-1)!;
+    const project = { id: h.projectState.projectId };
+    expect(current({ project, hasOpenProject: true, actionExecutor: h.executor })).toBe(true);
+    changed(current({ project, hasOpenProject: true, actionExecutor: { ...h.executor } }));
+    await finished;
+    expect(resumed).not.toHaveBeenCalled();
+    expect(h.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(store().status).toBe("idle");
+    expect(store().pendingConfirm).toBeNull();
+  });
+
+  it.each(["baseUrl", "apiKey", "model", "provider", "frames", "project"])("blocks a stale extension after a change to %s", async (field) => {
+    const { finished, resumed } = await queueReview();
+    if (field === "project") h.assertCurrentProject.mockImplementationOnce(() => { throw new Error("project changed"); });
+    else if (field === "frames") h.settings.agentFrameImages = false;
+    else Object.assign(h.connection, { [field]: "changed" });
+    store().resolveConfirm("continue");
+    await finished;
+    expect(resumed).not.toHaveBeenCalled();
+    expect(store().error).toMatch(/changed/);
+    expect(store().lastTurnCommitted).toBe(false);
+    expect(store().pendingConfirm).toBeNull();
   });
 
   it("refuses to run without an open project", async () => {
@@ -126,6 +207,74 @@ describe("chat-store", () => {
     expect(h.runTurn).not.toHaveBeenCalled();
     expect(store().error).toMatch(/session API key/i);
   });
+
+  it("accepts one request after the whole import queue settles", async () => {
+    const first = beginMediaBatch(h.executor);
+    const accepted = vi.fn();
+    h.runTurn.mockImplementation(impl(async ({ messages }) => ({
+      text: "Done", messages, toolCalls: 0, stoppedReason: "end_turn", committed: true,
+    })));
+    const request = store().send("Use the footage", accepted);
+    expect(store().status).toBe("running");
+    expect(store().preparing).toBe("media");
+    await store().send("duplicate");
+    const queued = beginMediaBatch(h.executor);
+    first(true);
+    await flush();
+    expect(accepted).not.toHaveBeenCalled();
+    expect(store().messages).toEqual([]);
+    expect(h.runTurn).not.toHaveBeenCalled();
+    h.projectState.timelineDuration = 19;
+    queued(true);
+    await request;
+    expect(h.runTurn).toHaveBeenCalledTimes(1);
+    expect(accepted).toHaveBeenCalledTimes(1);
+    expect(store().messages[0].text).toBe("Use the footage");
+    expect(store().messages[1].editSummary?.beforeDuration).toBe(19);
+    expect(store().preparing).toBeUndefined();
+    expect(pendingMediaBatch(h.executor)).toBeUndefined();
+  });
+
+  it("cancels preparation immediately without cancelling the import", async () => {
+    const finish = beginMediaBatch(h.executor);
+    const accepted = vi.fn();
+    const pending = store().send("Wait for footage", accepted);
+    store().stop();
+    await pending;
+    expect(store().status).toBe("idle");
+    expect(store().abortController).toBeNull();
+    expect(store().preparing).toBeUndefined();
+    expect(store().messages).toEqual([]);
+    expect(accepted).not.toHaveBeenCalled();
+    const importing = pendingMediaBatch(h.executor);
+    finish(true);
+    await expect(importing).resolves.toBe(true);
+    expect(h.runTurn).not.toHaveBeenCalled();
+  });
+
+  it.each(["failure", "switch", "reopen", "reset", "connection", "key"])(
+    "does not send a pending request after %s", async (change) => {
+      const finish = beginMediaBatch(h.executor);
+      const accepted = vi.fn();
+      const pending = store().send("Use the footage", accepted);
+      if (change === "switch") h.projectState.projectId = "project-b";
+      if (change === "reopen") h.executor = { ...h.executor };
+      if (change === "reset") store().setProjectContext("project-b");
+      if (change === "connection") h.connection.baseUrl = "https://other.invalid/v1";
+      if (change === "key") h.connection.apiKey = "";
+      finish(change !== "failure");
+      await pending;
+      expect(h.runTurn).not.toHaveBeenCalled();
+      expect(h.makeBYOKClient).not.toHaveBeenCalled();
+      expect(store().messages).toEqual([]);
+      expect(store().conversation).toEqual([]);
+      expect(store().status).toBe("idle");
+      expect(store().preparing).toBeUndefined();
+      expect(accepted).not.toHaveBeenCalled();
+      if (change === "failure") expect(store().error).toMatch(/import/);
+      if (change === "connection" || change === "key") expect(store().error).toMatch(/connection/);
+    },
+  );
 
   it("runs a turn and records user + assistant messages", async () => {
     h.runTurn.mockImplementation(
@@ -493,7 +642,7 @@ describe("chat-store", () => {
     const pending = store().send("delete clip");
     await flush();
     expect(store().status).toBe("awaiting_confirm");
-    expect(store().pendingConfirm?.call.name).toBe("deleteClip");
+    expect(store().pendingConfirm).toMatchObject({ kind: "tool", call: { name: "deleteClip" } });
 
     store().resolveConfirm("approve");
     await pending;
@@ -789,7 +938,7 @@ describe("chat-store", () => {
     const pending = store().send("delete clip");
     await flush();
     expect(store().status).toBe("awaiting_confirm");
-    expect(store().pendingConfirm?.call.name).toBe("deleteClip");
+    expect(store().pendingConfirm).toMatchObject({ kind: "tool", call: { name: "deleteClip" } });
 
     store().resolveConfirm("approve");
     await pending;

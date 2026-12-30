@@ -1,6 +1,6 @@
 # OpenReel Video
 
-**[English](README.md) | [简体中文](README.zh-CN.md)**
+**[English](README.md) | [简体中文](README.zh-CN.md) | [Tiếng Việt](README.vi.md)**
 
 > **Open-source video editing for desktop computers and desktop browsers.**
 
@@ -129,8 +129,9 @@ To edit by chatting with OpenAI, Anthropic, or any OpenAI-compatible endpoint, f
 git clone https://github.com/Augani/openreel-video.git
 cd openreel-video
 
-# Install dependencies (requires Node.js 18+)
-pnpm install
+# Use Node.js 22.13+ and pnpm 11.7.0
+pnpm install --frozen-lockfile
+pnpm build:wasm
 
 # Start development server
 pnpm dev
@@ -308,7 +309,7 @@ See [LICENSE](LICENSE) for details.
 
 ## Support
 
-- **GitHub Issues** - Bug reports and feature requests
+- **[GitHub Issues](https://github.com/Augani/openreel-video/issues)** - Public bug reports, feature requests and source code requests. Leave out private project files, API keys and personal information.
 - **GitHub Discussions** - Questions and community chat
 - **Twitter/X** - [@python_xi](https://x.com/python_xi)
 

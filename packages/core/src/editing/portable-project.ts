@@ -63,7 +63,7 @@ const filterPresetSourceSchema = obj({ presetId: id, applicationId: id, index: n
 const effectSchema = obj({ id, type: en(videoEffects), params: portableVideoParams, enabled: bool, metadata: obj({ filterPreset: filterPresetSourceSchema }, ["filterPreset"]) }, ["id", "type", "params", "enabled"]);
 const essentialTagSchema = obj({ block: en(["loudness", "repair", "clarity", "ducking"]), key: str, sig: str }, ["block", "key", "sig"]);
 const audioEffectSchema = obj({ id, type: en(AUDIO_EFFECT_TYPES), params: audioParamsSchema, enabled: bool, metadata: obj({ essentialSound: essentialTagSchema }, ["essentialSound"]) }, ["id", "type", "params", "enabled"]);
-export const keyframeSchema = obj({ id, time, property: { type: "string", maxLength: 300, pattern: `^(?:position\\.x|position\\.y|scale\\.x|scale\\.y|rotation|opacity|volume|${EFFECT_KEYFRAME_INPUT_ALTERNATIVES})$` }, value: num(), easing: en(EASING_TYPES) }, ["id", "time", "property", "value", "easing"]);
+export const keyframeSchema = obj({ id, time, property: { type: "string", maxLength: 300, pattern: `^(?:position\\.x|position\\.y|scale\\.x|scale\\.y|rotation|opacity|volume|pan|audio\\.volume|audio\\.pan|${EFFECT_KEYFRAME_INPUT_ALTERNATIVES})$` }, value: num(), easing: en(EASING_TYPES) }, ["id", "time", "property", "value", "easing"]);
 export const textStyleSchema = obj({ fontFamily: { ...str, maxLength: 200, pattern: "^[a-zA-Z0-9 ,_-]+$" }, fontSize: num(1, 1000), fontWeight: { enum: [100, 200, 300, 400, 500, 600, 700, 800, 900, "normal", "bold"] }, fontStyle: en(["normal", "italic"]), color: str, backgroundColor: str, strokeColor: str, strokeWidth: num(0, 100), shadowColor: str, shadowBlur: num(0, 100), shadowOffsetX: num(), shadowOffsetY: num(), textAlign: en(["left", "center", "right", "justify"]), verticalAlign: en(["top", "middle", "bottom"]), lineHeight: num(0.1, 10), letterSpacing: num(-100, 100), textDecoration: en(["none", "underline", "line-through", "overline"]) });
 const laneSchema = arr(obj({ time, value: num(0, 4) }, ["time", "value"]));
 const essentialStateSchema = obj({
@@ -179,6 +179,13 @@ export function createPortableEdit(project: Project): PortableEdit {
   if (project.creation) throw new Error("Portable edits do not yet support creation scenes");
   const version = project.timeline.tracks.some(track => track.clips.some(clip => clip.fade?.origin || clip.automation || (clip.speed !== undefined && (clip.speed < 0 || clip.speed > 16)) || clip.keyframes.some(key => key.time < 0 || key.bezierHandles || key.roving !== undefined || key.interpolationIn !== undefined || key.interpolationOut !== undefined))) ? EDIT_FADE_ORIGIN_VERSION : EDIT_VERSION;
   const doc = JSON.parse(JSON.stringify({ format: EDIT_FORMAT, version, project: { id: project.id, name: project.name, settings: project.settings, timeline: project.timeline, textClips: project.textClips ?? [], media: project.mediaLibrary.items.map((m) => ({ id: m.id, name: m.name, type: m.type, metadata: portableMediaMetadata(m.metadata), ...(m.sourceFile ? { sourceFile: { name: m.sourceFile.name, size: m.sourceFile.size, lastModified: m.sourceFile.lastModified } } : {}) })) } })) as PortableEdit;
+  // The zoom moves are standard transform keys. Keep the focus picker settings
+  // in the original project, outside the closed portable metadata format.
+  for (const track of doc.project.timeline.tracks) {
+    for (const { metadata } of track.clips) {
+      if (metadata?.autoZoom !== undefined) Reflect.deleteProperty(metadata, "autoZoom");
+    }
+  }
   const normalized = { ...doc, project: { ...doc.project, timeline: mapTimelineEffectParams(doc.project.timeline, toNormalizedVideoEffectParams) } };
   validatePortableEdit(normalized);
   return normalized;
