@@ -56,6 +56,7 @@ import { groupSelectedClips, makeSubsequenceCommand, nestSelectedClips, openNest
 import { synchronizeSelectedClips } from "../../../services/sync-clips-commands";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
+import { SapieLabClipMenuItems } from "../../../sapielab/SapieLabClipMenuItems";
 
 /** Clip ids a label change applies to: the selected timeline clips when this one is among them. */
 function clipLabelTargets(clipId: string): string[] {
@@ -390,6 +391,7 @@ export function ClipContextMenu({
         </ContextMenuSub>
       )}
       {isVideoWithAudio && <ContextMenuItem disabled={editingDisabled} onSelect={() => void handleSeparateAudio()}><Music size={14} aria-hidden />{t("Separate Audio")}</ContextMenuItem>}
+      {(isAudio || isVideoWithAudio) && <SapieLabClipMenuItems clipId={clip.id} disabled={editingDisabled} onClose={onClose} />}
       {isVideo && mediaItem?.type === "video" && <ContextMenuSub>
         <ContextMenuSubTrigger data-testid="clip-time-interpolation-menu" disabled={editingDisabled}><Sparkles size={14} aria-hidden />{t("Time Interpolation")}</ContextMenuSubTrigger>
         <ContextMenuSubContent className="[&_[role=menuitemradio]]:text-xs">

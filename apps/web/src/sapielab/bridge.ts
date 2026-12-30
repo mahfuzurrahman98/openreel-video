@@ -231,6 +231,97 @@ function postToHost(message: SapieLabOutboundMessage): void {
 }
 
 let bridgeInitialized = false;
+let pendingHandoffAssets: SapieLabMediaAsset[] = [];
+let isFlushingHandoffQueue = false;
+let queueUnsubscribe: (() => void) | null = null;
+let queuePollTimer: number | null = null;
+
+function isEditorReadyForImport(): boolean {
+  const hash = window.location.hash;
+  if (hash === "#/welcome" || hash.startsWith("#/welcome?")) {
+    return false;
+  }
+  const project = useProjectStore.getState().project;
+  return Boolean(project?.id && project?.timeline && project?.mediaLibrary);
+}
+
+function stopQueueWatchers(): void {
+  if (queueUnsubscribe) {
+    queueUnsubscribe();
+    queueUnsubscribe = null;
+  }
+  if (queuePollTimer !== null) {
+    window.clearInterval(queuePollTimer);
+    queuePollTimer = null;
+  }
+}
+
+async function flushPendingHandoffQueue(): Promise<void> {
+  if (isFlushingHandoffQueue || pendingHandoffAssets.length === 0) {
+    return;
+  }
+  if (!isEditorReadyForImport()) {
+    return;
+  }
+
+  isFlushingHandoffQueue = true;
+  stopQueueWatchers();
+
+  // Brief settle tick once the editor project is confirmed mounted so timeline/audio listeners attach.
+  await new Promise<void>((resolve) => window.setTimeout(resolve, 250));
+
+  try {
+    while (pendingHandoffAssets.length > 0) {
+      const batch = pendingHandoffAssets;
+      pendingHandoffAssets = [];
+      const summary = await importSapieLabAssets(batch);
+      postToHost({
+        type: "sapielab:import-complete",
+        importedCount: summary.importedCount,
+        failedCount: summary.failedCount,
+      });
+    }
+  } finally {
+    isFlushingHandoffQueue = false;
+  }
+}
+
+export function enqueueSapieLabAssets(assets: readonly SapieLabMediaAsset[]): void {
+  if (assets.length === 0) return;
+  pendingHandoffAssets = [...pendingHandoffAssets, ...assets];
+
+  if (isEditorReadyForImport()) {
+    void flushPendingHandoffQueue();
+    return;
+  }
+
+  if (!queueUnsubscribe) {
+    queueUnsubscribe = useProjectStore.subscribe(() => {
+      if (isEditorReadyForImport()) {
+        void flushPendingHandoffQueue();
+      }
+    });
+  }
+
+  if (queuePollTimer === null) {
+    const startedAt = Date.now();
+    queuePollTimer = window.setInterval(() => {
+      if (isEditorReadyForImport()) {
+        void flushPendingHandoffQueue();
+        return;
+      }
+      if (Date.now() - startedAt > 15_000) {
+        stopQueueWatchers();
+        if (pendingHandoffAssets.length > 0) {
+          toast.warning(
+            "Waiting for a project to open",
+            "Open or create a project to import your SapieLab assets.",
+          );
+        }
+      }
+    }, 200);
+  }
+}
 
 interface SapieLabHashHandoff {
   appOrigin?: string;
@@ -318,11 +409,7 @@ export function initSapieLabBridge(): void {
       }
     }
     if (Array.isArray(handoff.assets) && handoff.assets.length > 0) {
-      const assetsToImport = handoff.assets;
-      // Wait briefly for editor stores/audio engine to mount before importing.
-      window.setTimeout(() => {
-        void importSapieLabAssets(assetsToImport);
-      }, 900);
+      enqueueSapieLabAssets(handoff.assets);
     }
   }
 
@@ -391,13 +478,7 @@ export function initSapieLabBridge(): void {
     }
 
     if (data.type === "sapielab:import-assets" && Array.isArray(data.assets)) {
-      void importSapieLabAssets(data.assets).then((summary) => {
-        postToHost({
-          type: "sapielab:import-complete",
-          importedCount: summary.importedCount,
-          failedCount: summary.failedCount,
-        });
-      });
+      enqueueSapieLabAssets(data.assets);
     }
   });
 

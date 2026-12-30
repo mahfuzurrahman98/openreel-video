@@ -7,7 +7,6 @@ import { DOCS_URL, ISSUES_URL } from "./about-links";
 import { useT } from "@openreel/i18n/react";
 
 export { DOCS_URL, ISSUES_URL };
-const LICENSE_URL = "https://github.com/Augani/openreel-video/blob/main/LICENSE";
 
 function runtimeLabel(): string {
   return typeof window !== "undefined" && window.openreel?.platform === "desktop" ? "Desktop app" : "Browser";
@@ -42,24 +41,18 @@ export function AboutDialog({ open, onOpenChange }: AboutDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm" data-testid="about-dialog">
         <DialogHeader>
-          <DialogTitle>{t("About OpenReel")}</DialogTitle>
-          <DialogDescription>{t("An open source video editor for the browser and desktop.")}</DialogDescription>
+          <DialogTitle>{t("About SapieCut")}</DialogTitle>
+          <DialogDescription>{t("AI-powered browser video and audio studio by SapieLab.")}</DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[12px]">
           <dt className="text-fg-muted">{t("Version")}</dt>
           <dd className="text-fg" data-testid="about-version">{desktop ? nativeVersion : webVersion}</dd>
           <dt className="text-fg-muted">{t("Running as")}</dt>
           <dd className="text-fg">{t(runtimeLabel())}</dd>
-          <dt className="text-fg-muted">{t("Licence")}</dt>
-          <dd className="text-fg">
-            <a className="underline decoration-fg-muted underline-offset-2 hover:text-accent" href={LICENSE_URL} target="_blank" rel="noopener noreferrer">
-              MIT
-            </a>
-          </dd>
         </dl>
         <div className="flex flex-wrap gap-2 pt-1">
-          {link(DOCS_URL, "Documentation")}
-          {link(ISSUES_URL, "Report an issue")}
+          {link(DOCS_URL, "SapieLab")}
+          {link(ISSUES_URL, "Support")}
         </div>
       </DialogContent>
     </Dialog>
