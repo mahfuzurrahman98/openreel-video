@@ -183,7 +183,7 @@ export interface SapieLabAuthState {
   setAuth: (auth: StoredAuth & { user?: SapieLabUser | null }) => void;
   setEndpoints: (endpoints: Partial<StoredEndpoints>) => void;
   clearAuth: () => void;
-  refreshSession: () => Promise<string | null>;
+  refreshSession: (options?: { clearOnFail?: boolean }) => Promise<string | null>;
   refreshBilling: (options?: { allowRefresh?: boolean }) => Promise<void>;
 }
 
@@ -290,7 +290,8 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
     });
   },
 
-  refreshSession: async () => {
+  refreshSession: async (options) => {
+    const clearOnFail = options?.clearOnFail === true;
     if (refreshInFlight) {
       return refreshInFlight;
     }
@@ -343,7 +344,10 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
         }
 
         if (result.status === 400 || result.status === 401) {
-          get().clearAuth();
+          // Only clear an existing valid accessToken when the caller confirmed the Bearer token failed.
+          if (clearOnFail || !hadToken) {
+            get().clearAuth();
+          }
         }
         return null;
       } catch {
@@ -372,7 +376,7 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
         },
       });
       if (res.status === 401 && allowRefresh) {
-        const renewed = await get().refreshSession();
+        const renewed = await get().refreshSession({ clearOnFail: true });
         if (!renewed) {
           return;
         }

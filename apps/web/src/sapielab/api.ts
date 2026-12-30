@@ -79,7 +79,7 @@ async function sapieLabFetch<T>(
   let res = await performRequest(accessToken);
 
   if (res.status === 401) {
-    const renewed = await useSapieLabAuthStore.getState().refreshSession();
+    const renewed = await useSapieLabAuthStore.getState().refreshSession({ clearOnFail: true });
     if (renewed) {
       accessToken = renewed;
       res = await performRequest(accessToken);
@@ -398,7 +398,7 @@ export async function fetchSapieLabAudioBlob(
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.status === 401) {
-      const renewed = await useSapieLabAuthStore.getState().refreshSession();
+      const renewed = await useSapieLabAuthStore.getState().refreshSession({ clearOnFail: true });
       if (renewed) {
         token = renewed;
         res = await fetch(protectedMusicUrl, {
@@ -464,7 +464,7 @@ export async function fetchSapieLabTaskSrt(taskId: string): Promise<string> {
   };
   let res = await doFetch(token);
   if (res.status === 401) {
-    const renewed = await useSapieLabAuthStore.getState().refreshSession();
+    const renewed = await useSapieLabAuthStore.getState().refreshSession({ clearOnFail: true });
     if (renewed) {
       token = renewed;
       res = await doFetch(token);

@@ -425,7 +425,7 @@ export function initSapieLabBridge(): void {
   }
 
   // Keep session & credits in lockstep when switching back from SapieLab:
-  // auto-connects after sign-in, auto-disconnects after sign-out, and refreshes credits.
+  // auto-connects when signed out, and refreshes credits (renewing only on 401) when signed in.
   let lastFocusSyncAt = 0;
   const maybeSyncSessionOnFocus = () => {
     if (document.visibilityState === "hidden") return;
@@ -435,7 +435,11 @@ export function initSapieLabBridge(): void {
     if (now - lastFocusSyncAt < minIntervalMs) return;
     if (state.isRestoringSession) return;
     lastFocusSyncAt = now;
-    void state.refreshSession();
+    if (state.accessToken) {
+      void state.refreshBilling({ allowRefresh: true });
+    } else {
+      void state.refreshSession();
+    }
   };
   window.addEventListener("focus", maybeSyncSessionOnFocus);
   document.addEventListener("visibilitychange", maybeSyncSessionOnFocus);
