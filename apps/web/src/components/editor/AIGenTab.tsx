@@ -16,6 +16,11 @@ import { cn } from "@openreel/ui";
 
 import { AutoCaptionPanel } from "./inspector/AutoCaptionPanel";
 import { TextToSpeechPanel } from "./inspector/TextToSpeechPanel";
+import { SapieLabLibraryPanel } from "../../sapielab/SapieLabLibraryPanel";
+import { SapieLabSttPanel } from "../../sapielab/SapieLabSttPanel";
+import { SapieLabSfxPanel } from "../../sapielab/SapieLabSfxPanel";
+import { SapieLabMusicPanel } from "../../sapielab/SapieLabMusicPanel";
+import { SapieLabAudioToolsPanel } from "../../sapielab/SapieLabAudioToolsPanel";
 import { FilterPresetsPanel } from "./inspector/FilterPresetsPanel";
 import { TemplatesBrowserPanel } from "./inspector/TemplatesBrowserPanel";
 import { useTtsAudioStore } from "../../stores/tts-store";
@@ -27,7 +32,19 @@ const MusicLibraryPanel = lazy(() => import("./inspector/MusicLibraryPanel").the
 
 const MultiCameraPanel = lazy(() => import("./inspector/MultiCameraPanel"));
 
-type FeatureId = "templates" | "captions" | "tts" | "filters" | "music" | "multicam" | null;
+type FeatureId =
+  | "templates"
+  | "captions"
+  | "cloud-captions"
+  | "tts"
+  | "sfx"
+  | "sapie-music"
+  | "audio-tools"
+  | "library"
+  | "filters"
+  | "music"
+  | "multicam"
+  | null;
 
 interface FeatureCardProps {
   icon: React.ElementType;
@@ -128,6 +145,16 @@ export const AIGenTab: React.FC = () => {
         return <AutoCaptionPanel />;
       case "tts":
         return <TextToSpeechPanel />;
+      case "cloud-captions":
+        return <SapieLabSttPanel />;
+      case "sfx":
+        return <SapieLabSfxPanel />;
+      case "sapie-music":
+        return <SapieLabMusicPanel />;
+      case "audio-tools":
+        return <SapieLabAudioToolsPanel />;
+      case "library":
+        return <SapieLabLibraryPanel />;
       case "filters":
         return <FilterPresetsPanel />;
       case "music":
@@ -149,14 +176,28 @@ export const AIGenTab: React.FC = () => {
 
   if (activeFeature) {
     return (
-      <div className="flex-1 flex flex-col overflow-y-auto w-full min-w-0">
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden w-full min-w-0">
         <Button onClick={() => navigateAway(null)} type="button" aria-label={t("Back to AI Tools")} className="inline-flex min-w-0 items-center gap-1.5 font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[12px] text-fg-2 hover:bg-bg-2 hover:text-fg justify-start rounded-none border-b border-border bg-background-secondary shrink-0">
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<ChevronRight size={14} className="rotate-180" aria-hidden />}</span>
           <span className="truncate">{t("Back to AI Tools")}</span>
         </Button>
-        <div className="flex-1 w-full overflow-y-auto">
-          <div className="p-4 w-full min-w-0 overflow-hidden">{renderActivePanel()}</div>
-        </div>
+        {activeFeature === "library" ? (
+          <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+            {renderActivePanel()}
+          </div>
+        ) : activeFeature === "tts" ||
+          activeFeature === "cloud-captions" ||
+          activeFeature === "sfx" ||
+          activeFeature === "sapie-music" ||
+          activeFeature === "audio-tools" ? (
+          <div className="flex-1 min-h-0 w-full overflow-y-auto">
+            {renderActivePanel()}
+          </div>
+        ) : (
+          <div className="flex-1 w-full overflow-y-auto">
+            <div className="p-4 w-full min-w-0 overflow-hidden">{renderActivePanel()}</div>
+          </div>
+        )}
       </div>
     );
   }
@@ -188,6 +229,66 @@ export const AIGenTab: React.FC = () => {
             activeRing="ring-blue-500/30"
             isActive={activeFeature === "tts"}
             onClick={() => handleFeatureClick("tts")}
+          />
+          <FeatureCard
+            icon={Volume2}
+            title={t("SapieLab Library")}
+            description={t("Recent tasks, Task ID import & previews")}
+            iconColor="text-orange-400"
+            iconBg="bg-orange-500/20"
+            activeBorder="border-orange-500/50"
+            activeBg="bg-orange-500/10"
+            activeRing="ring-orange-500/30"
+            isActive={activeFeature === "library"}
+            onClick={() => handleFeatureClick("library")}
+          />
+          <FeatureCard
+            icon={Subtitles}
+            title={t("Cloud Captions (STT)")}
+            description={t("Transcribe clips in 90+ languages (no download)")}
+            iconColor="text-emerald-400"
+            iconBg="bg-emerald-500/20"
+            activeBorder="border-emerald-500/50"
+            activeBg="bg-emerald-500/10"
+            activeRing="ring-emerald-500/30"
+            isActive={activeFeature === "cloud-captions"}
+            onClick={() => handleFeatureClick("cloud-captions")}
+          />
+          <FeatureCard
+            icon={Volume2}
+            title={t("AI Sound Effects")}
+            description={t("Generate custom SFX at the playhead")}
+            iconColor="text-amber-400"
+            iconBg="bg-amber-500/20"
+            activeBorder="border-amber-500/50"
+            activeBg="bg-amber-500/10"
+            activeRing="ring-amber-500/30"
+            isActive={activeFeature === "sfx"}
+            onClick={() => handleFeatureClick("sfx")}
+          />
+          <FeatureCard
+            icon={Music}
+            title={t("AI Music Studio")}
+            description={t("Compose background tracks & variations")}
+            iconColor="text-pink-400"
+            iconBg="bg-pink-500/20"
+            activeBorder="border-pink-500/50"
+            activeBg="bg-pink-500/10"
+            activeRing="ring-pink-500/30"
+            isActive={activeFeature === "sapie-music"}
+            onClick={() => handleFeatureClick("sapie-music")}
+          />
+          <FeatureCard
+            icon={Wand2}
+            title={t("Cloud Audio Tools")}
+            description={t("Dialogue, Voice Isolate, STS & Dubbing")}
+            iconColor="text-purple-400"
+            iconBg="bg-purple-500/20"
+            activeBorder="border-purple-500/50"
+            activeBg="bg-purple-500/10"
+            activeRing="ring-purple-500/30"
+            isActive={activeFeature === "audio-tools"}
+            onClick={() => handleFeatureClick("audio-tools")}
           />
           <FeatureCard
             icon={Subtitles}

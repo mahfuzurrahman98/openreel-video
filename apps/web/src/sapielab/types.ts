@@ -6,9 +6,13 @@ export interface SapieLabMediaAsset {
   title: string;
   /** Direct or CORS-enabled URL for audio, image, video, or .srt download */
   url?: string;
+  /** True when the asset URL is a protected SapieLab backend route requiring Bearer auth */
+  authRequired?: boolean;
   mimeType?: string;
   /** Inline SRT content for subtitle assets */
   srtText?: string;
+  /** Optional SapieLab task ID to fetch SRT from /tasks/:id/export?format=srt */
+  exportSrtTaskId?: string;
   /** Defaults to true: automatically place imported media onto the timeline */
   autoAddToTimeline?: boolean;
 }

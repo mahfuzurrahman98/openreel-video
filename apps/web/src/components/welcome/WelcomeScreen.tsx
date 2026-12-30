@@ -20,6 +20,7 @@ import { Switch, Label } from "@openreel/ui";
 import { Button } from "@openreel/ui";
 import { cn } from "@openreel/ui";
 
+import { SapieCutLogo } from "../../sapielab/SapieCutLogo";
 import { useProjectStore } from "../../stores/project-store";
 import { createEditorProject } from "../../services/project-creation";
 import { useUIStore } from "../../stores/ui-store";
@@ -376,28 +377,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ initialTab }) => {
                 compact ? "mb-3" : "mb-12",
               )}
             >
-              <div className={cn("flex items-center gap-3", compact ? "mb-2" : "mb-6")}>
-                <div
-                  className={cn(
-                    "rounded-full flex items-center justify-center bg-primary text-primary-foreground shadow-md",
-                    compact ? "w-10 h-10" : "w-12 h-12",
-                  )}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className={compact ? "w-5 h-5" : "w-6 h-6"}
-                  >
-                    <path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" />
-                  </svg>
-                </div>
-                <span className="font-semibold text-xl text-text-primary tracking-tight">
-                  SapieLab Video Studio
-                </span>
+              <div className={cn("flex items-center justify-center", compact ? "mb-2" : "mb-6")}>
+                <SapieCutLogo size={compact ? "md" : "lg"} />
               </div>
 
               <span

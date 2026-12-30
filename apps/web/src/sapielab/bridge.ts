@@ -1,34 +1,79 @@
 import { useProjectStore } from "../stores/project-store";
 import { useThemeStore } from "../stores/theme-store";
+import { useTimelineStore } from "../stores/timeline-store";
 import { toast } from "../stores/notification-store";
 import { importCaptionFiles } from "../services/caption-file-import";
 import { useSapieLabAuthStore } from "./auth-store";
+import { fetchSapieLabAudioBlob, fetchSapieLabTaskSrt } from "./api";
 import type {
   SapieLabInboundMessage,
   SapieLabMediaAsset,
   SapieLabOutboundMessage,
 } from "./types";
 
-const DEFAULT_ALLOWED_ORIGINS = [
+const PROD_ALLOWED_ORIGINS = [
   "https://sapielab.com",
   "https://www.sapielab.com",
+];
+const DEV_ALLOWED_ORIGINS = [
   "http://127.0.0.1:3000",
   "http://localhost:3000",
 ];
 
+function normalizeOrigin(value: string): string | null {
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return null;
+  }
+}
+
 function getAllowedOrigins(): string[] {
+  const defaults = import.meta.env.DEV
+    ? [...PROD_ALLOWED_ORIGINS, ...DEV_ALLOWED_ORIGINS]
+    : [...PROD_ALLOWED_ORIGINS];
   const extra = (import.meta.env.VITE_SAPIELAB_ORIGIN as string | undefined)
     ?.split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return extra && extra.length > 0
-    ? [...DEFAULT_ALLOWED_ORIGINS, ...extra]
-    : DEFAULT_ALLOWED_ORIGINS;
+    .map(normalizeOrigin)
+    .filter((s): s is string => Boolean(s));
+  return extra && extra.length > 0 ? Array.from(new Set([...defaults, ...extra])) : defaults;
 }
 
 function isAllowedOrigin(origin: string): boolean {
-  if (!origin) return false;
-  return getAllowedOrigins().includes(origin);
+  const normalized = normalizeOrigin(origin);
+  if (!normalized) return false;
+  return getAllowedOrigins().includes(normalized);
+}
+
+function isAllowedApiBaseUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol === "https:") {
+      const host = parsed.hostname.toLowerCase();
+      if (host === "sapielab.com" || host.endsWith(".sapielab.com")) {
+        return true;
+      }
+      const configured = (import.meta.env.VITE_SAPIELAB_API_URL as string | undefined)?.trim();
+      if (configured) {
+        try {
+          return parsed.origin === new URL(configured).origin;
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    }
+    if (
+      import.meta.env.DEV &&
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
 }
 
 function sanitizeFilename(title: string, fallbackExt: string): string {
@@ -60,31 +105,37 @@ function defaultExtensionForKind(kind: SapieLabMediaAsset["kind"], mimeType?: st
   }
 }
 
-async function importSingleAsset(asset: SapieLabMediaAsset): Promise<boolean> {
+async function importSingleAsset(
+  asset: SapieLabMediaAsset,
+  startTime: number,
+): Promise<{ ok: boolean; duration?: number }> {
   if (asset.kind === "subtitle") {
-    let srtText = asset.srtText;
+    let srtText = asset.srtText?.trim();
+    if (!srtText && asset.exportSrtTaskId) {
+      srtText = (await fetchSapieLabTaskSrt(asset.exportSrtTaskId)).trim();
+    }
     if (!srtText && asset.url) {
       const res = await fetch(asset.url);
       if (!res.ok) {
         throw new Error(`Failed to fetch subtitle (${res.status})`);
       }
-      srtText = await res.text();
+      srtText = (await res.text()).trim();
     }
-    if (!srtText) return false;
+    if (!srtText) {
+      throw new Error(`Subtitle "${asset.title}" is empty`);
+    }
     const file = new File([srtText], sanitizeFilename(asset.title, "srt"), {
       type: "text/plain;charset=utf-8",
     });
     const added = await importCaptionFiles([file]);
-    return added > 0;
+    return { ok: added > 0 };
   }
 
-  if (!asset.url) return false;
+  if (!asset.url) return { ok: false };
 
-  const res = await fetch(asset.url);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch ${asset.kind} (${res.status})`);
-  }
-  const blob = await res.blob();
+  const blob = await fetchSapieLabAudioBlob(asset.url, {
+    authRequired: asset.authRequired,
+  });
   const mimeType = asset.mimeType || blob.type || undefined;
   const ext = defaultExtensionForKind(asset.kind, mimeType);
   const file = new File([blob], sanitizeFilename(asset.title, ext), {
@@ -98,17 +149,24 @@ async function importSingleAsset(asset: SapieLabMediaAsset): Promise<boolean> {
     throw new Error(result.error?.message || `Failed to import ${asset.title}`);
   }
 
-  if (asset.autoAddToTimeline !== false) {
-    const afterItems = useProjectStore.getState().project.mediaLibrary.items;
-    const importedItem =
-      afterItems.find((item) => !beforeIds.has(item.id)) ??
-      afterItems[afterItems.length - 1];
-    if (importedItem) {
-      await useProjectStore.getState().placeMediaClip(importedItem.id, undefined, 0);
+  let duration: number | undefined;
+  const afterItems = useProjectStore.getState().project.mediaLibrary.items;
+  const importedItem = afterItems.find((item) => !beforeIds.has(item.id));
+  if (importedItem) {
+    if (typeof importedItem.metadata?.duration === "number" && importedItem.metadata.duration > 0) {
+      duration = importedItem.metadata.duration;
+    }
+    if (asset.autoAddToTimeline !== false) {
+      const placement = await useProjectStore
+        .getState()
+        .placeMediaClip(importedItem.id, undefined, Math.max(0, startTime));
+      if (placement && "success" in placement && !placement.success) {
+        throw new Error(`Imported "${asset.title}" to library, but could not place it on the timeline`);
+      }
     }
   }
 
-  return true;
+  return { ok: true, duration };
 }
 
 export async function importSapieLabAssets(
@@ -116,12 +174,25 @@ export async function importSapieLabAssets(
 ): Promise<{ importedCount: number; failedCount: number }> {
   let importedCount = 0;
   let failedCount = 0;
+  const hasSubtitle = assets.some((a) => a.kind === "subtitle");
+  // When subtitles accompany audio, align both at 0s so SRT cue timestamps stay in sync.
+  const baseStart = hasSubtitle
+    ? 0
+    : Math.max(0, useTimelineStore.getState().playheadPosition || 0);
+  let nextMediaStart = baseStart;
 
   for (const asset of assets) {
     try {
-      const ok = await importSingleAsset(asset);
-      if (ok) importedCount += 1;
-      else failedCount += 1;
+      const targetStart = asset.kind === "subtitle" ? baseStart : nextMediaStart;
+      const outcome = await importSingleAsset(asset, targetStart);
+      if (outcome.ok) {
+        importedCount += 1;
+        if (asset.kind !== "subtitle" && asset.autoAddToTimeline !== false && outcome.duration) {
+          nextMediaStart += outcome.duration;
+        }
+      } else {
+        failedCount += 1;
+      }
     } catch (error) {
       failedCount += 1;
       console.error("[sapielab-bridge] failed to import asset:", asset.title, error);
@@ -161,6 +232,54 @@ function postToHost(message: SapieLabOutboundMessage): void {
 
 let bridgeInitialized = false;
 
+interface SapieLabHashHandoff {
+  appOrigin?: string;
+  apiBaseUrl?: string;
+  accessToken?: string;
+  theme?: "light" | "dark";
+  assets?: SapieLabMediaAsset[];
+}
+
+function decodeBase64Url(input: string): string {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/");
+  const mod = padded.length % 4;
+  const base64 = mod === 0 ? padded : `${padded}${"=".repeat(4 - mod)}`;
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+function consumeHashHandoff(): SapieLabHashHandoff | null {
+  const hash = window.location.hash;
+  if (!hash || !hash.startsWith("#sl=")) {
+    return null;
+  }
+  const encoded = hash.slice(4);
+  let payload: SapieLabHashHandoff | null = null;
+  try {
+    const parsed = JSON.parse(decodeBase64Url(encoded)) as SapieLabHashHandoff;
+    if (parsed && typeof parsed === "object") {
+      payload = parsed;
+    }
+  } catch (err) {
+    console.error("[sapielab-bridge] failed to decode handoff hash:", err);
+  }
+
+  // Immediately scrub token/payload from the address bar before React mounts.
+  const hasAssets = Array.isArray(payload?.assets) && payload.assets.length > 0;
+  const cleanUrl = `${window.location.pathname}${window.location.search}${hasAssets ? "#/editor" : ""}`;
+  try {
+    window.history.replaceState(null, "", cleanUrl);
+  } catch {
+    // ignore history errors
+  }
+
+  return payload;
+}
+
 export function initSapieLabBridge(): void {
   if (typeof window === "undefined" || bridgeInitialized) return;
   bridgeInitialized = true;
@@ -172,8 +291,72 @@ export function initSapieLabBridge(): void {
     useThemeStore.getState().setMode(queryTheme);
   }
 
+  // Read COOP-safe URL fragment handoff (`#sl=...`) immediately on boot.
+  const handoff = consumeHashHandoff();
+  let receivedHandoffAuth = false;
+  if (handoff) {
+    if (handoff.theme === "dark" || handoff.theme === "light") {
+      useThemeStore.getState().setMode(handoff.theme);
+    }
+    if (handoff.apiBaseUrl && isAllowedApiBaseUrl(handoff.apiBaseUrl)) {
+      const safeAppOrigin =
+        handoff.appOrigin && isAllowedOrigin(handoff.appOrigin)
+          ? normalizeOrigin(handoff.appOrigin) || ""
+          : "";
+      if (handoff.accessToken) {
+        useSapieLabAuthStore.getState().setAuth({
+          accessToken: handoff.accessToken,
+          apiBaseUrl: handoff.apiBaseUrl,
+          appOrigin: safeAppOrigin,
+        });
+        receivedHandoffAuth = true;
+      } else {
+        useSapieLabAuthStore.getState().setEndpoints({
+          apiBaseUrl: handoff.apiBaseUrl,
+          appOrigin: safeAppOrigin || undefined,
+        });
+      }
+    }
+    if (Array.isArray(handoff.assets) && handoff.assets.length > 0) {
+      const assetsToImport = handoff.assets;
+      // Wait briefly for editor stores/audio engine to mount before importing.
+      window.setTimeout(() => {
+        void importSapieLabAssets(assetsToImport);
+      }, 900);
+    }
+  }
+
+  // Silent SSO: if SapieCut was opened directly (or reloaded without a valid token),
+  // automatically restore the user's SapieLab session from the shared HttpOnly refresh cookie.
+  if (!receivedHandoffAuth) {
+    const authState = useSapieLabAuthStore.getState();
+    if (authState.accessToken) {
+      void authState.refreshBilling({ allowRefresh: true });
+    } else {
+      void authState.refreshSession();
+    }
+  }
+
+  // Auto-connect if the user signs into SapieLab in another tab and switches back here.
+  let lastFocusRefreshAt = 0;
+  const maybeAutoRestoreOnFocus = () => {
+    if (document.visibilityState === "hidden") return;
+    const now = Date.now();
+    if (now - lastFocusRefreshAt < 10_000) return;
+    const state = useSapieLabAuthStore.getState();
+    if (!state.accessToken && !state.isRestoringSession) {
+      lastFocusRefreshAt = now;
+      void state.refreshSession();
+    }
+  };
+  window.addEventListener("focus", maybeAutoRestoreOnFocus);
+  document.addEventListener("visibilitychange", maybeAutoRestoreOnFocus);
+
   window.addEventListener("message", (event: MessageEvent<SapieLabInboundMessage>) => {
     if (!isAllowedOrigin(event.origin)) return;
+    if (event.source && event.source !== window.opener && event.source !== window.parent) {
+      return;
+    }
     const data = event.data;
     if (!data || typeof data !== "object" || typeof data.type !== "string") return;
 
@@ -183,10 +366,18 @@ export function initSapieLabBridge(): void {
     }
 
     if (data.type === "sapielab:auth" && data.accessToken && data.apiBaseUrl) {
+      if (!isAllowedApiBaseUrl(data.apiBaseUrl)) {
+        console.warn("[sapielab-bridge] rejected untrusted apiBaseUrl");
+        return;
+      }
+      const safeAppOrigin =
+        data.appOrigin && isAllowedOrigin(data.appOrigin)
+          ? normalizeOrigin(data.appOrigin) || event.origin
+          : event.origin;
       useSapieLabAuthStore.getState().setAuth({
         accessToken: data.accessToken,
         apiBaseUrl: data.apiBaseUrl,
-        appOrigin: data.appOrigin || event.origin,
+        appOrigin: safeAppOrigin,
       });
       return;
     }
