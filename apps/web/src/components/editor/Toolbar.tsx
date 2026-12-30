@@ -13,6 +13,7 @@ import { getQuickExportPresets, type QuickExportPresetId } from "../../services/
 import { WorkspaceSaveStatus } from "./WorkspaceSaveStatus";
 import { EditorMenuBar } from "./EditorMenuBar";
 import { SapieCutLogo } from "../../sapielab/SapieCutLogo";
+import { SapieLabAccountPill } from "../../sapielab/SapieLabAccountPill";
 import React, { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { X } from "@/icons/lucide-compat";
 import { useProjectStore } from "../../stores/project-store";
@@ -332,6 +333,7 @@ export const Toolbar: React.FC = () => {
           {collabConnection === "off" ? t("Collaborate") : collabConnection === "live" ? t("Live") : collabConnection === "offline" ? t("Offline") : t("Joining…")}
         </ShadcnButton>
         <ShadcnButton variant="secondary" className="workspace-share" title={t("Back up or package this project")} aria-label={t("Project backup")} onClick={() => setIsShareOpen(true)}>{t("Backup")}</ShadcnButton>
+        <SapieLabAccountPill />
         {/* Export */}
         {isDesktop ? <DesktopExportButton /> : <EditorExportControl
           state={exportState} disabled={false} onOpen={openExportDialog}

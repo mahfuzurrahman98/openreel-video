@@ -332,12 +332,12 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
           if (isAllowedHostUrl(usedApi) && isAllowedHostUrl(cleanApp)) {
             saveStoredEndpoints({ apiBaseUrl: usedApi, appOrigin: cleanApp });
           }
-          set({
+          set((prev) => ({
             accessToken: result.accessToken,
-            user: result.user,
+            user: result.user ?? prev.user,
             apiBaseUrl: usedApi,
             isRestoringSession: false,
-          });
+          }));
           void get().refreshBilling({ allowRefresh: false });
           return result.accessToken;
         }

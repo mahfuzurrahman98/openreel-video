@@ -337,20 +337,21 @@ export function initSapieLabBridge(): void {
     }
   }
 
-  // Auto-connect if the user signs into SapieLab in another tab and switches back here.
-  let lastFocusRefreshAt = 0;
-  const maybeAutoRestoreOnFocus = () => {
+  // Keep session & credits in lockstep when switching back from SapieLab:
+  // auto-connects after sign-in, auto-disconnects after sign-out, and refreshes credits.
+  let lastFocusSyncAt = 0;
+  const maybeSyncSessionOnFocus = () => {
     if (document.visibilityState === "hidden") return;
     const now = Date.now();
-    if (now - lastFocusRefreshAt < 10_000) return;
     const state = useSapieLabAuthStore.getState();
-    if (!state.accessToken && !state.isRestoringSession) {
-      lastFocusRefreshAt = now;
-      void state.refreshSession();
-    }
+    const minIntervalMs = state.accessToken ? 15_000 : 10_000;
+    if (now - lastFocusSyncAt < minIntervalMs) return;
+    if (state.isRestoringSession) return;
+    lastFocusSyncAt = now;
+    void state.refreshSession();
   };
-  window.addEventListener("focus", maybeAutoRestoreOnFocus);
-  document.addEventListener("visibilitychange", maybeAutoRestoreOnFocus);
+  window.addEventListener("focus", maybeSyncSessionOnFocus);
+  document.addEventListener("visibilitychange", maybeSyncSessionOnFocus);
 
   window.addEventListener("message", (event: MessageEvent<SapieLabInboundMessage>) => {
     if (!isAllowedOrigin(event.origin)) return;
