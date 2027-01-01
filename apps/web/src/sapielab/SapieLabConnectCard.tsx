@@ -64,7 +64,7 @@ export const SapieLabPanelHeader: React.FC<SapieLabPanelHeaderProps> = ({
 export const SapieLabNotConnectedCard: React.FC<{ description?: string }> = ({
   description = "Sign in to SapieLab to connect your account and credits automatically.",
 }) => {
-  const { appOrigin, isRestoringSession } = useSapieLabAuthStore();
+  const { appOrigin, isRestoringSession, openSignInPopup } = useSapieLabAuthStore();
   if (isRestoringSession) {
     return (
       <Card className="min-w-0 rounded-xl shadow-none bg-bg-1 text-fg p-4 flex items-center gap-2.5 border border-border">
@@ -81,10 +81,10 @@ export const SapieLabNotConnectedCard: React.FC<{ description?: string }> = ({
           type="button"
           size="sm"
           className="w-full h-9 text-xs font-medium gap-1.5"
-          onClick={() => window.open(`${appOrigin}/signin`, "_blank", "noopener,noreferrer")}
+          onClick={() => openSignInPopup()}
         >
           <ExternalLink size={13} />
-          Sign in to SapieLab
+          Connect SapieLab
         </Button>
       )}
     </Card>

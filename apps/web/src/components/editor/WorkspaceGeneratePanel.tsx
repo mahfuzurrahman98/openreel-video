@@ -25,11 +25,18 @@ import {
   Camera,
   Newspaper,
   PenTool,
+  AudioLines,
+  Music4,
+  Volume2,
+  History,
+  Video,
 } from "lucide-react";
 import { ConnectionStatus, useServiceKeyStatus } from "./AIConnectionStatus";
 import { WorkspaceTabs, workspaceTabPanel } from "./WorkspacePrimitives";
 import { TextToSpeechPanel } from "./inspector/TextToSpeechPanel";
-import { MusicLibraryPanel } from "./inspector/MusicLibraryPanel";
+import { SapieLabMusicPanel } from "../../sapielab/SapieLabMusicPanel";
+import { SapieLabSfxPanel } from "../../sapielab/SapieLabSfxPanel";
+import { SapieLabLibraryPanel } from "../../sapielab/SapieLabLibraryPanel";
 import { AIGenTab } from "./AIGenTab";
 import { useProjectStore } from "../../stores/project-store";
 import { useTimelineStore } from "../../stores/timeline-store";
@@ -53,7 +60,7 @@ const STYLE_CHIPS = [
 
 export function WorkspaceGeneratePanel() {
   const t = useT();
-  const [tab, setTab] = useState("image");
+  const [tab, setTab] = useState("voice");
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState("Cinematic");
   const [ratio, setRatio] = useState<"16:9" | "9:16" | "1:1">("16:9");
@@ -212,18 +219,81 @@ export function WorkspaceGeneratePanel() {
         label="Generation types"
         value={tab}
         onChange={(v) => {
+          if (v === "image" || v === "video") return;
           setTab(v);
           setSettingsOpen(false);
           setSelected(null);
           setError(null);
         }}
         options={[
-          { value: "image", label: "Image" },
-          { value: "video", label: "Video" },
-          { value: "voice", label: "Voice" },
-          { value: "music", label: "Music" },
+          {
+            value: "voice",
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <AudioLines size={13} aria-hidden />
+                <span>{t("TTS")}</span>
+              </span>
+            ),
+          },
+          {
+            value: "music",
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <Music4 size={13} aria-hidden />
+                <span>{t("Music")}</span>
+              </span>
+            ),
+          },
+          {
+            value: "sfx",
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <Volume2 size={13} aria-hidden />
+                <span>{t("SFX")}</span>
+              </span>
+            ),
+          },
+          {
+            value: "history",
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <History size={13} aria-hidden />
+                <span>{t("History")}</span>
+              </span>
+            ),
+          },
+          {
+            value: "image",
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <ImageIcon size={13} aria-hidden />
+                <span>{t("Image")}</span>
+              </span>
+            ),
+            disabled: true,
+            title: "Coming soon",
+          },
+          {
+            value: "video",
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <Video size={13} aria-hidden />
+                <span>{t("Video")}</span>
+              </span>
+            ),
+            disabled: true,
+            title: "Coming soon",
+          },
         ]}
       />
+      {tab === "history" ? (
+        <div
+          {...workspaceTabPanel("Generation types", tab)}
+          className="flex-1 min-h-0 flex flex-col overflow-hidden"
+        >
+          <SapieLabLibraryPanel />
+        </div>
+      ) : (
       <ScrollArea
         {...workspaceTabPanel("Generation types", tab)}
         className="flex-1 min-h-0"
@@ -232,7 +302,9 @@ export function WorkspaceGeneratePanel() {
           {tab === "voice" ? (
             <TextToSpeechPanel />
           ) : tab === "music" ? (
-            <MusicLibraryPanel source="music" />
+            <SapieLabMusicPanel />
+          ) : tab === "sfx" ? (
+            <SapieLabSfxPanel />
           ) : tab === "tools" ? (
             <>
               <Button
@@ -546,7 +618,8 @@ export function WorkspaceGeneratePanel() {
           )}
         </div>
       </ScrollArea>
-      {(tab === "voice" || tab === "music" || tab === "tools") && (
+      )}
+      {(tab === "voice" || tab === "music" || tab === "sfx" || tab === "tools") && (
         <footer className="workspace-panel-footer">
           <Button
             variant="ghost"

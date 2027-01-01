@@ -2,17 +2,25 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, Input, cn } from "@openreel/ui";
 import {
   AlertTriangle,
+  AudioLines,
+  AudioWaveform,
   ExternalLink,
   Eye,
   EyeOff,
+  Image as ImageIcon,
+  Languages,
   Loader2,
-  Music,
+  MessageSquareText,
+  MessagesSquare,
+  Mic,
+  Music4,
   Pause,
   Play,
   Plus,
   RefreshCw,
   Search,
-  Subtitles,
+  SquareActivity,
+  Volume2,
 } from "@/icons/lucide-compat";
 import { toast } from "../stores/notification-store";
 import { useSapieLabAuthStore } from "./auth-store";
@@ -48,6 +56,41 @@ const TYPE_LABELS: Record<string, string> = {
   dubbing: "Dubbing",
   stt: "Transcript",
 };
+
+function renderTaskIcon(type: string) {
+  const normalized = (type || "").toLowerCase();
+  if (normalized === "tts" || normalized === "tts-bangla" || normalized === "bangla-tts") {
+    return <AudioLines className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  if (normalized === "dialogue") {
+    return <MessagesSquare className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  if (normalized === "music") {
+    return <Music4 className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  if (normalized === "sfx") {
+    return <Volume2 className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  if (normalized === "sts" || normalized === "voice-changer") {
+    return <AudioWaveform className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  if (normalized === "isolation") {
+    return <SquareActivity className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  if (normalized === "dubbing") {
+    return <Languages className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  if (normalized === "stt") {
+    return <MessageSquareText className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden />;
+  }
+  if (normalized === "image") {
+    return <ImageIcon className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  if (normalized === "voice-clone" || normalized === "voice_clone") {
+    return <Mic className="size-3.5 text-primary shrink-0" aria-hidden />;
+  }
+  return <AudioLines className="size-3.5 text-primary shrink-0" aria-hidden />;
+}
 
 function getTaskTitle(task: SapieLabTaskItem): string {
   const resultTitle = task.result?.generatedTitle;
@@ -608,11 +651,7 @@ export const SapieLabLibraryPanel: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      {isStt ? (
-                        <Subtitles className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      ) : (
-                        <Music className="size-3.5 text-primary shrink-0" />
-                      )}
+                      {renderTaskIcon(task.type)}
                       <span className="text-xs font-medium truncate" title={title}>
                         {title}
                       </span>

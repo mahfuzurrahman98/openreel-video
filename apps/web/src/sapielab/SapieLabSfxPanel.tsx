@@ -148,7 +148,7 @@ export const SapieLabSfxPanel: React.FC = () => {
   };
 
   return (
-    <div className="p-3.5 space-y-4 w-full min-w-0 max-w-full">
+    <div className="flex flex-col gap-3 w-full min-w-0 max-w-full">
       <audio
         ref={audioRef}
         src={resultUrl ?? undefined}

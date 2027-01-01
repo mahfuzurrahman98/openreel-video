@@ -30,7 +30,7 @@ export const SapieCutLogo: React.FC<SapieCutLogoProps> = ({
       />
       {showText && (
         <span className={cn("font-semibold tracking-tight leading-none text-current", dims.text)}>
-          Sapie<span className="text-[#F24800]">Cut</span>
+          SapieCut
         </span>
       )}
     </span>

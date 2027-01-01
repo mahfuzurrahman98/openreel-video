@@ -516,3 +516,22 @@ export async function fetchSapieLabTaskDetails(
   );
   return data?.task ?? null;
 }
+
+export interface SapieLabSystemSettings {
+  tts_apex_11l_enabled?: boolean;
+  tts_pulse_11l_enabled?: boolean;
+  tts_neuron_11l_enabled?: boolean;
+  tts_auralis_11l_enabled?: boolean;
+  tts_kotha_11l_enabled?: boolean;
+  tts_ragini_11l_enabled?: boolean;
+  tts_shobdo_11l_enabled?: boolean;
+  voice_cloning_enabled?: boolean;
+  [key: string]: unknown;
+}
+
+export async function fetchSapieLabSystemSettings(): Promise<SapieLabSystemSettings> {
+  const data = await sapieLabFetch<{ settings?: SapieLabSystemSettings }>(
+    "system-settings",
+  );
+  return data?.settings ?? {};
+}

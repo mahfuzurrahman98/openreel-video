@@ -8,12 +8,14 @@ export interface SapieLabUser {
   email?: string;
   firstName?: string;
   lastName?: string;
+  name?: string;
 }
 
 interface StoredAuth {
   accessToken: string;
   apiBaseUrl: string;
   appOrigin: string;
+  user?: SapieLabUser | null;
 }
 
 interface StoredEndpoints {
@@ -97,16 +99,17 @@ function resolveDefaultEndpoints(): StoredEndpoints {
     currentHost === "sapielab.com" || currentHost.endsWith(".sapielab.com");
   const isLocalHost = currentHost === "localhost" || currentHost === "127.0.0.1";
 
+  // Default to port 7000 for backend and 127.0.0.1:3000 (matching OAuth redirect host) in local dev
   const fallbackApi = isProdSapieLabHost
     ? "https://api.sapielab.com"
     : import.meta.env.DEV && isLocalHost
-      ? `http://${currentHost}:8000`
+      ? `http://${currentHost}:7000`
       : "https://api.sapielab.com";
 
   const fallbackApp = isProdSapieLabHost
     ? "https://sapielab.com"
     : import.meta.env.DEV && isLocalHost
-      ? `http://${currentHost}:3000`
+      ? "http://127.0.0.1:3000"
       : "https://sapielab.com";
 
   const apiBaseUrl = (
@@ -144,6 +147,7 @@ function loadStoredAuth(): StoredAuth | null {
         accessToken: parsed.accessToken,
         apiBaseUrl: parsed.apiBaseUrl.replace(/\/+$/, ""),
         appOrigin: safeAppOrigin,
+        user: parsed.user && typeof parsed.user === "object" ? parsed.user : null,
       };
     }
   } catch {
@@ -152,22 +156,30 @@ function loadStoredAuth(): StoredAuth | null {
   return null;
 }
 
-function getDevAlternateApiUrl(apiBaseUrl: string): string | null {
-  if (!import.meta.env.DEV || typeof window === "undefined") return null;
-  try {
-    const parsed = new URL(apiBaseUrl);
-    const pageHost = window.location.hostname.toLowerCase();
-    if (
-      (pageHost === "localhost" && parsed.hostname === "127.0.0.1") ||
-      (pageHost === "127.0.0.1" && parsed.hostname === "localhost")
-    ) {
-      parsed.hostname = pageHost;
-      return parsed.toString().replace(/\/+$/, "");
+function buildRefreshCandidateUrls(primaryApiUrl: string): string[] {
+  const seen = new Set<string>();
+  const add = (url: string | undefined) => {
+    if (!url) return;
+    const clean = url.replace(/\/+$/, "");
+    if (clean && isAllowedHostUrl(clean) && !seen.has(clean)) {
+      seen.add(clean);
     }
-  } catch {
-    // ignore invalid URL
+  };
+
+  add(primaryApiUrl);
+
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+    const pageHost = window.location.hostname.toLowerCase();
+    if (pageHost === "localhost" || pageHost === "127.0.0.1") {
+      const altHost = pageHost === "localhost" ? "127.0.0.1" : "localhost";
+      add(`http://${pageHost}:7000`);
+      add(`http://${altHost}:7000`);
+      add(`http://${pageHost}:8000`);
+      add(`http://${altHost}:8000`);
+    }
   }
-  return null;
+
+  return Array.from(seen);
 }
 
 export interface SapieLabAuthState {
@@ -183,6 +195,7 @@ export interface SapieLabAuthState {
   setAuth: (auth: StoredAuth & { user?: SapieLabUser | null }) => void;
   setEndpoints: (endpoints: Partial<StoredEndpoints>) => void;
   clearAuth: () => void;
+  openSignInPopup: () => void;
   refreshSession: (options?: { clearOnFail?: boolean }) => Promise<string | null>;
   refreshBilling: (options?: { allowRefresh?: boolean }) => Promise<void>;
 }
@@ -195,38 +208,42 @@ let refreshInFlight: Promise<string | null> | null = null;
 async function requestRefreshFromEndpoint(
   baseUrl: string,
 ): Promise<{ status: number; accessToken: string | null; user: SapieLabUser | null }> {
-  const res = await fetch(`${baseUrl}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      Accept: "application/json",
-    },
-  });
+  try {
+    const res = await fetch(`${baseUrl}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    });
 
-  if (!res.ok) {
-    return { status: res.status, accessToken: null, user: null };
-  }
+    if (!res.ok) {
+      return { status: res.status, accessToken: null, user: null };
+    }
 
-  const json = (await res.json().catch(() => ({}))) as {
-    data?: {
-      accessToken?: string;
-      user?: SapieLabUser;
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: {
+        accessToken?: string;
+        user?: SapieLabUser;
+      };
     };
-  };
 
-  return {
-    status: res.status,
-    accessToken:
-      typeof json.data?.accessToken === "string" && json.data.accessToken
-        ? json.data.accessToken
-        : null,
-    user: json.data?.user ?? null,
-  };
+    return {
+      status: res.status,
+      accessToken:
+        typeof json.data?.accessToken === "string" && json.data.accessToken
+          ? json.data.accessToken
+          : null,
+      user: json.data?.user ?? null,
+    };
+  } catch {
+    return { status: 0, accessToken: null, user: null };
+  }
 }
 
 export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
   accessToken: initial?.accessToken ?? null,
-  user: null,
+  user: initial?.user ?? null,
   apiBaseUrl: initial?.apiBaseUrl ?? defaultEndpoints.apiBaseUrl,
   appOrigin: initial?.appOrigin || defaultEndpoints.appOrigin,
   creditBalance: null,
@@ -238,10 +255,12 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
   setAuth: (auth) => {
     const cleanApi = auth.apiBaseUrl.replace(/\/+$/, "");
     const cleanApp = (auth.appOrigin || get().appOrigin).replace(/\/+$/, "");
+    const nextUser = auth.user !== undefined ? auth.user : get().user;
     const clean: StoredAuth = {
       accessToken: auth.accessToken,
       apiBaseUrl: cleanApi,
       appOrigin: cleanApp,
+      ...(nextUser ? { user: nextUser } : {}),
     };
     try {
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
@@ -251,13 +270,13 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
     if (isAllowedHostUrl(cleanApi) && isAllowedHostUrl(cleanApp)) {
       saveStoredEndpoints({ apiBaseUrl: cleanApi, appOrigin: cleanApp });
     }
-    set((prev) => ({
+    set({
       accessToken: clean.accessToken,
-      user: auth.user !== undefined ? auth.user : prev.user,
+      user: nextUser,
       apiBaseUrl: clean.apiBaseUrl,
       appOrigin: clean.appOrigin,
       isRestoringSession: false,
-    }));
+    });
     void get().refreshBilling({ allowRefresh: true });
   },
 
@@ -290,8 +309,28 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
     });
   },
 
+  openSignInPopup: () => {
+    if (typeof window === "undefined") return;
+    const cleanOrigin = (get().appOrigin || "https://sapielab.com").replace(/\/+$/, "");
+    const params = new URLSearchParams({
+      returnTo: window.location.origin,
+      mode: "popup",
+    });
+    const url = `${cleanOrigin}/app/editor-connect?${params.toString()}`;
+    const width = 480;
+    const height = 620;
+    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+    window.open(
+      url,
+      "sapielab-auth-popup",
+      `popup=yes,width=${width},height=${height},left=${left},top=${top}`,
+    );
+  },
+
   refreshSession: async (options) => {
     const clearOnFail = options?.clearOnFail === true;
+
     if (refreshInFlight) {
       return refreshInFlight;
     }
@@ -303,55 +342,56 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
 
     refreshInFlight = (async (): Promise<string | null> => {
       try {
-        const currentApi = get().apiBaseUrl;
-        let usedApi = currentApi;
-        let result = await requestRefreshFromEndpoint(currentApi);
+        const candidates = buildRefreshCandidateUrls(get().apiBaseUrl);
+        let sawAuthFailure = false;
 
-        if (!result.accessToken && (result.status === 400 || result.status === 401)) {
-          const altApi = getDevAlternateApiUrl(currentApi);
-          if (altApi) {
-            const altResult = await requestRefreshFromEndpoint(altApi);
-            if (altResult.accessToken) {
-              result = altResult;
-              usedApi = altApi;
+        for (const candidateApi of candidates) {
+          const result = await requestRefreshFromEndpoint(candidateApi);
+          if (result.accessToken) {
+            let cleanApp = get().appOrigin;
+            if (import.meta.env.DEV) {
+              try {
+                const apiHost = new URL(candidateApi).hostname;
+                if (apiHost === "127.0.0.1" || apiHost === "localhost") {
+                  cleanApp = `http://${apiHost}:3000`;
+                }
+              } catch {
+                // keep existing appOrigin
+              }
             }
+            const nextUser = result.user ?? get().user;
+            const clean: StoredAuth = {
+              accessToken: result.accessToken,
+              apiBaseUrl: candidateApi,
+              appOrigin: cleanApp,
+              ...(nextUser ? { user: nextUser } : {}),
+            };
+            try {
+              window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+            } catch {
+              // ignore storage errors
+            }
+            if (isAllowedHostUrl(candidateApi) && isAllowedHostUrl(cleanApp)) {
+              saveStoredEndpoints({ apiBaseUrl: candidateApi, appOrigin: cleanApp });
+            }
+            set({
+              accessToken: result.accessToken,
+              user: nextUser,
+              apiBaseUrl: candidateApi,
+              appOrigin: cleanApp,
+              isRestoringSession: false,
+            });
+            void get().refreshBilling({ allowRefresh: false });
+            return result.accessToken;
+          }
+          if (result.status === 400 || result.status === 401) {
+            sawAuthFailure = true;
           }
         }
 
-        if (result.accessToken) {
-          const cleanApp = get().appOrigin;
-          const clean: StoredAuth = {
-            accessToken: result.accessToken,
-            apiBaseUrl: usedApi,
-            appOrigin: cleanApp,
-          };
-          try {
-            window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
-          } catch {
-            // ignore storage errors
-          }
-          if (isAllowedHostUrl(usedApi) && isAllowedHostUrl(cleanApp)) {
-            saveStoredEndpoints({ apiBaseUrl: usedApi, appOrigin: cleanApp });
-          }
-          set((prev) => ({
-            accessToken: result.accessToken,
-            user: result.user ?? prev.user,
-            apiBaseUrl: usedApi,
-            isRestoringSession: false,
-          }));
-          void get().refreshBilling({ allowRefresh: false });
-          return result.accessToken;
+        if (sawAuthFailure && (clearOnFail || !hadToken)) {
+          get().clearAuth();
         }
-
-        if (result.status === 400 || result.status === 401) {
-          // Only clear an existing valid accessToken when the caller confirmed the Bearer token failed.
-          if (clearOnFail || !hadToken) {
-            get().clearAuth();
-          }
-        }
-        return null;
-      } catch {
-        // Keep existing state on transient network failure.
         return null;
       } finally {
         set({ isRestoringSession: false });
@@ -412,6 +452,45 @@ export const useSapieLabAuthStore = create<SapieLabAuthState>((set, get) => ({
           planLabel: credit.activePlanLabel ?? null,
           canUseAiGeneration: credit.canUseAiGeneration !== false,
         });
+      }
+
+      // Hydrate user profile whenever user details are not yet loaded
+      const existingUser = get().user;
+      if (
+        accessToken &&
+        (!existingUser || (!existingUser.firstName && !existingUser.name && !existingUser.email))
+      ) {
+        const profileRes = await fetch(`${get().apiBaseUrl}/users/profile`, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            Accept: "application/json",
+          },
+        }).catch(() => null);
+        if (profileRes?.ok) {
+          const profileJson = (await profileRes.json().catch(() => ({}))) as {
+            data?: { user?: SapieLabUser };
+          };
+          const fetchedUser = profileJson.data?.user;
+          if (fetchedUser) {
+            set({ user: fetchedUser });
+            try {
+              const currentToken = get().accessToken;
+              if (currentToken) {
+                window.sessionStorage.setItem(
+                  STORAGE_KEY,
+                  JSON.stringify({
+                    accessToken: currentToken,
+                    apiBaseUrl: get().apiBaseUrl,
+                    appOrigin: get().appOrigin,
+                    user: fetchedUser,
+                  }),
+                );
+              }
+            } catch {
+              // ignore storage errors
+            }
+          }
+        }
       }
     } catch {
       // keep previous balance on transient network error

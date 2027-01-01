@@ -10,7 +10,7 @@ export function WorkspaceTabs<T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: readonly { value: T; label: React.ReactNode }[];
+  options: readonly { value: T; label: React.ReactNode; disabled?: boolean; title?: string }[];
   label: string;
 }) {
   const t = useT();
@@ -58,6 +58,9 @@ export function WorkspaceTabs<T extends string>({
             value={option.value}
             id={`${prefix}-tab-${option.value}`}
             aria-controls={`${prefix}-panel`}
+            disabled={option.disabled}
+            title={option.title ? t(option.title) : undefined}
+            className={option.disabled ? "opacity-45 cursor-not-allowed pointer-events-auto" : undefined}
           >
             {typeof option.label === "string" ? t(option.label) : option.label}
           </TabsTrigger>

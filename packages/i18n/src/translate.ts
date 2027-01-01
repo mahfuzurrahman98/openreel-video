@@ -42,6 +42,14 @@ export function followLanguageDictionary(): () => void {
   return languageStore.subscribe(update);
 }
 
+function rebrandUiText(text: string): string {
+  if (!/open\s*reel/i.test(text)) return text;
+  return text
+    .replace(/OpenReel\s+Video/gi, "SapieCut")
+    .replace(/Open\s+Reel\s+Video/gi, "SapieCut")
+    .replace(/OpenReel/gi, "SapieCut");
+}
+
 export function translate(
   locale: Locale,
   source: string,
@@ -50,10 +58,12 @@ export function translate(
   const dictionary = cached.get(locale) ?? (locale === "zh-CN" ? zhCNCore : undefined);
   const template = dictionary && Object.prototype.hasOwnProperty.call(dictionary, source)
     ? dictionary[source] : source;
-  if (!vars) return template;
-  return template.replace(PLACEHOLDER, (match: string, key: string) =>
-    Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : match,
-  );
+  const formatted = !vars
+    ? template
+    : template.replace(PLACEHOLDER, (match: string, key: string) =>
+        Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : match,
+      );
+  return rebrandUiText(formatted);
 }
 
 /** Translate with the store's current locale; for services, stores and bridges. */

@@ -210,13 +210,12 @@ export function WorkspaceSettingsPanel() {
                     [
                       ["dark", "Dark"],
                       ["light", "Light"],
-                      ["auto", "System"],
                     ] as const
                   ).map(([v, label]) => (
                     <Button
                       key={v}
                       variant="ghost"
-                      aria-pressed={theme.mode === v}
+                      aria-pressed={v === "dark" ? theme.isDark : !theme.isDark}
                       onClick={() => theme.setMode(v)}
                     >
                       {t(label)}

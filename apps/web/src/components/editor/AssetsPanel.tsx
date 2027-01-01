@@ -10,7 +10,6 @@ import { useEditorWorkspaceStore, type AssetSection } from "../../stores/editor-
 import { WorkspaceTabs, workspaceTabPanel } from "./WorkspacePrimitives";
 import { WorkspaceSettingsPanel } from "./WorkspaceSettingsPanel";
 import { TextToSpeechPanel } from "./inspector/TextToSpeechPanel";
-import { SapieLabLibraryPanel } from "../../sapielab/SapieLabLibraryPanel";
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { formatMediaFileSize, getMediaFileSize, getMediaLibrarySizeLabel } from "./media-library-size";
@@ -1525,9 +1524,10 @@ export const AssetsPanel: React.FC = () => {
       case "settings":
         return <WorkspaceSettingsPanel />;
       case "audio": {
-        const activeAudioSource = audioSource === "voiceover" ? "sapielab" : audioSource;
-        const activeAudioTab = activeAudioSource === "tts" ? "sapielab" : activeAudioSource;
-        return <div className="workspace-audio-panel flex flex-col h-full min-h-0"><WorkspaceTabs label="Audio sources" value={activeAudioTab} onChange={setAudioSource} options={[{value:"music",label:"Music"},{value:"sfx",label:"Sound FX"},{value:"sapielab",label:"SapieLab"}]} /><div className={activeAudioSource === "sapielab" ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 min-h-0 overflow-auto"} {...workspaceTabPanel("Audio sources",activeAudioTab)}>{activeAudioSource === "sapielab" ? <SapieLabLibraryPanel /> : activeAudioSource === "tts" ? <TextToSpeechPanel /> : <Suspense fallback={null}><MusicLibraryPanel source={activeAudioSource === "sfx" ? "sfx" : "music"} /></Suspense>}</div><div className="workspace-audio-footer p-2.5 border-t border-border flex gap-2"><ShadcnButton variant="secondary" className="flex-1 h-8 text-xs" onClick={() => setAudioSource("tts")}><AudioLibraryIcon name="speech" className="workspace-audio-icon workspace-audio-speech-icon" />{t("Text to speech")}</ShadcnButton></div></div>;
+        const activeAudioSource =
+          audioSource === "voiceover" || audioSource === "sapielab" ? "music" : audioSource;
+        const activeAudioTab = activeAudioSource === "tts" ? "music" : activeAudioSource;
+        return <div className="workspace-audio-panel flex flex-col h-full min-h-0"><WorkspaceTabs label="Audio sources" value={activeAudioTab} onChange={setAudioSource} options={[{value:"music",label:"Music"},{value:"sfx",label:"Sound FX"}]} /><div className="flex-1 min-h-0 overflow-auto" {...workspaceTabPanel("Audio sources",activeAudioTab)}>{activeAudioSource === "tts" ? <TextToSpeechPanel /> : <Suspense fallback={null}><MusicLibraryPanel source={activeAudioSource === "sfx" ? "sfx" : "music"} /></Suspense>}</div><div className="workspace-audio-footer p-2.5 border-t border-border flex gap-2"><ShadcnButton variant="secondary" className="flex-1 h-8 text-xs" onClick={() => setAudioSource("tts")}><AudioLibraryIcon name="speech" className="workspace-audio-icon workspace-audio-speech-icon" />{t("Text to speech")}</ShadcnButton></div></div>;
       }
       case "graphics":
         return <Suspense fallback={null}><WorkspaceGraphicsPanel backgrounds={BACKGROUND_PRESETS} onImportBackground={handleImportBackground} generatingBackground={generatingBackground} /></Suspense>;

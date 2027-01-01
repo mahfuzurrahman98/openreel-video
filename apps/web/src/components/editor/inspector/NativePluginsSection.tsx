@@ -105,7 +105,7 @@ const PluginCard: React.FC<{ clipId: string; effect: Effect; locked: boolean; pl
   }, [usable, params.pluginId, params.state]);
 
   const shown = useMemo(() => (showAll ? parameters : parameters?.slice(0, MAX_SHOWN_PARAMS)) ?? [], [parameters, showAll]);
-  const reason = !hostAvailable ? "Plugin hosting needs the OpenReel desktop app." : (known?.statusReason ?? "This plugin is not installed on this computer.");
+  const reason = !hostAvailable ? "Plugin hosting needs the SapieCut desktop app." : (known?.statusReason ?? "This plugin is not installed on this computer.");
 
   return (
     <div className="space-y-2 rounded-[7px] border border-border bg-bg-1 p-2.5" data-testid={`native-plugin-card-${effect.id}`}>

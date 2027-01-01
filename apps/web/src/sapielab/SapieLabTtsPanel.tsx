@@ -4,6 +4,11 @@ import {
   Card,
   Input,
   Label as ShadcnLabel,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Textarea as ShadcnTextarea,
   cn,
 } from "@openreel/ui";
@@ -29,9 +34,11 @@ import { useSapieLabAuthStore } from "./auth-store";
 import {
   autoTagSapieLabScript,
   fetchSapieLabAudioBlob,
+  fetchSapieLabSystemSettings,
   fetchSapieLabVoices,
   generateSapieLabTts,
   pollSapieLabTtsTask,
+  type SapieLabSystemSettings,
   type SapieLabVoice,
 } from "./api";
 import {
@@ -43,16 +50,16 @@ import {
 type TtsMode = "global" | "bangla" | "cloned";
 
 const GLOBAL_SERVERS = [
-  { id: "tts-apex-11l", label: "Apex (Default)" },
-  { id: "tts-pulse-11l", label: "Pulse" },
-  { id: "tts-neuron-11l", label: "Neuron" },
-  { id: "tts-auralis-11l", label: "Auralis" },
+  { id: "tts-apex-11l", label: "Apex", flag: "tts_apex_11l_enabled" },
+  { id: "tts-pulse-11l", label: "Pulse", flag: "tts_pulse_11l_enabled" },
+  { id: "tts-neuron-11l", label: "Neuron", flag: "tts_neuron_11l_enabled" },
+  { id: "tts-auralis-11l", label: "Auralis", flag: "tts_auralis_11l_enabled" },
 ] as const;
 
 const BANGLA_SERVERS = [
-  { id: "tts-kotha-11l", label: "Kotha (Default)" },
-  { id: "tts-ragini-11l", label: "Ragini" },
-  { id: "tts-shobdo-11l", label: "Shobdo" },
+  { id: "tts-kotha-11l", label: "Kotha", flag: "tts_kotha_11l_enabled" },
+  { id: "tts-ragini-11l", label: "Ragini", flag: "tts_ragini_11l_enabled" },
+  { id: "tts-shobdo-11l", label: "Shobdo", flag: "tts_shobdo_11l_enabled" },
 ] as const;
 
 const GLOBAL_MODELS = [
@@ -100,7 +107,9 @@ export const SapieLabTtsPanel: React.FC = () => {
   } = useSapieLabAuthStore();
 
   const [mode, setMode] = useState<TtsMode>("global");
-  const [server, setServer] = useState<string>("tts-apex-11l");
+  const [systemSettings, setSystemSettings] = useState<SapieLabSystemSettings | null>(null);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
+  const [server, setServer] = useState<string>("");
   const [model, setModel] = useState<string>("eleven_multilingual_v2");
   const [language, setLanguage] = useState<string>("auto");
   const [voices, setVoices] = useState<SapieLabVoice[]>([]);
@@ -140,7 +149,11 @@ export const SapieLabTtsPanel: React.FC = () => {
       : mode === "cloned"
         ? CLONED_MODELS
         : GLOBAL_MODELS;
-  const serverOptions = mode === "bangla" ? BANGLA_SERVERS : GLOBAL_SERVERS;
+  const serverOptions = useMemo(() => {
+    const base = mode === "bangla" ? BANGLA_SERVERS : GLOBAL_SERVERS;
+    if (!systemSettings) return [];
+    return base.filter((opt) => systemSettings[opt.flag] === true);
+  }, [mode, systemSettings]);
 
   const selectedVoice = useMemo(
     () => voices.find((v) => (v.providerVoiceId || v.id) === selectedVoiceId),
@@ -151,6 +164,39 @@ export const SapieLabTtsPanel: React.FC = () => {
     if (!isConnected) return;
     void refreshBilling();
   }, [isConnected, refreshBilling]);
+
+  useEffect(() => {
+    if (!isConnected) {
+      setSystemSettings(null);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingSettings(true);
+    void fetchSapieLabSystemSettings()
+      .then((settings) => {
+        if (!cancelled) {
+          setSystemSettings(settings);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSystemSettings({});
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingSettings(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isConnected]);
+
+  useEffect(() => {
+    if (mode === "cloned") return;
+    setServer((prev) =>
+      serverOptions.some((opt) => opt.id === prev) ? prev : serverOptions[0]?.id ?? "",
+    );
+  }, [mode, serverOptions]);
 
   useEffect(() => {
     if (!isConnected) return;
@@ -202,7 +248,10 @@ export const SapieLabTtsPanel: React.FC = () => {
     setSelectedVoiceId("");
     setError(null);
     if (nextMode === "bangla") {
-      setServer("tts-kotha-11l");
+      const enabledBangla = systemSettings
+        ? BANGLA_SERVERS.find((opt) => systemSettings[opt.flag] === true)?.id ?? ""
+        : "";
+      setServer(enabledBangla);
       setModel("eleven_v3");
       setLanguage("bn");
     } else if (nextMode === "cloned") {
@@ -210,7 +259,10 @@ export const SapieLabTtsPanel: React.FC = () => {
       setModel("eleven_v4");
       setLanguage("auto");
     } else {
-      setServer("tts-apex-11l");
+      const enabledGlobal = systemSettings
+        ? GLOBAL_SERVERS.find((opt) => systemSettings[opt.flag] === true)?.id ?? ""
+        : "";
+      setServer(enabledGlobal);
       setModel("eleven_multilingual_v2");
       setLanguage("auto");
     }
@@ -270,6 +322,10 @@ export const SapieLabTtsPanel: React.FC = () => {
 
   const handleGenerate = async () => {
     if (!isConnected || !text.trim() || !selectedVoiceId || isGenerating) return;
+    if (mode !== "cloned" && !server) {
+      setError("No TTS server is currently enabled for this mode.");
+      return;
+    }
     if (insufficientCredits) {
       setError(
         `Requires ${estimatedCredits.toLocaleString()} credits, but you only have ${creditBalance?.toLocaleString()} left.`,
@@ -412,7 +468,7 @@ export const SapieLabTtsPanel: React.FC = () => {
   };
 
   return (
-    <div className="p-3.5 space-y-4 w-full min-w-0 max-w-full">
+    <div className="flex flex-col gap-3 w-full min-w-0 max-w-full">
       <audio
         ref={audioRef}
         src={resultAudioUrl ?? undefined}
@@ -460,17 +516,30 @@ export const SapieLabTtsPanel: React.FC = () => {
                 <ShadcnLabel className="block text-xs font-medium text-text-secondary">
                   Server
                 </ShadcnLabel>
-                <select
-                  value={server}
-                  onChange={(e) => setServer(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-border bg-bg-1 px-2.5 text-xs text-fg outline-none focus:border-primary"
+                <Select
+                  value={server || undefined}
+                  onValueChange={setServer}
+                  disabled={serverOptions.length === 0}
                 >
-                  {serverOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-2.5 text-xs text-fg">
+                    <SelectValue
+                      placeholder={
+                        isLoadingSettings
+                          ? "Loading…"
+                          : serverOptions.length === 0
+                            ? "No server enabled"
+                            : "Select server"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {serverOptions.map((opt) => (
+                      <SelectItem key={opt.id} value={opt.id} className="text-xs">
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             )}
 
@@ -478,17 +547,18 @@ export const SapieLabTtsPanel: React.FC = () => {
               <ShadcnLabel className="block text-xs font-medium text-text-secondary">
                 Model
               </ShadcnLabel>
-              <select
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className="w-full h-9 rounded-lg border border-border bg-bg-1 px-2.5 text-xs text-fg outline-none focus:border-primary"
-              >
-                {modelOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              <Select value={model} onValueChange={setModel}>
+                <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-2.5 text-xs text-fg">
+                  <SelectValue placeholder="Select model" />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {modelOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.id} className="text-xs">
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -498,17 +568,18 @@ export const SapieLabTtsPanel: React.FC = () => {
               <ShadcnLabel className="block text-xs font-medium text-text-secondary">
                 Language
               </ShadcnLabel>
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                className="w-full h-9 rounded-lg border border-border bg-bg-1 px-3 text-xs text-fg outline-none focus:border-primary"
-              >
-                {LANGUAGE_OPTIONS.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              <Select value={language} onValueChange={setLanguage}>
+                <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-3 text-xs text-fg">
+                  <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent position="popper" className="max-h-60">
+                  {LANGUAGE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.code} value={opt.code} className="text-xs">
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           )}
 
@@ -526,28 +597,37 @@ export const SapieLabTtsPanel: React.FC = () => {
               placeholder={mode === "cloned" ? "Search cloned voices..." : "Search voices..."}
               className="h-9 px-3 text-xs bg-bg-1 rounded-lg"
             />
-            <select
-              value={selectedVoiceId}
-              onChange={(e) => setSelectedVoiceId(e.target.value)}
-              className="w-full h-9 rounded-lg border border-border bg-bg-1 px-3 text-xs text-fg outline-none focus:border-primary"
+            <Select
+              value={selectedVoiceId || undefined}
+              onValueChange={setSelectedVoiceId}
+              disabled={voices.length === 0}
             >
-              {voices.length === 0 ? (
-                <option value="">
-                  {isLoadingVoices
-                    ? "Loading voices..."
-                    : mode === "cloned"
-                      ? "No cloned voices yet"
-                      : "No voices found"}
-                </option>
-              ) : (
-                voices.map((v) => (
-                  <option key={v.id} value={v.providerVoiceId || v.id}>
+              <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-3 text-xs text-fg">
+                <SelectValue
+                  placeholder={
+                    isLoadingVoices
+                      ? "Loading voices..."
+                      : mode === "cloned"
+                        ? "No cloned voices yet"
+                        : voices.length === 0
+                          ? "No voices found"
+                          : "Select voice"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent position="popper" className="max-h-64">
+                {voices.map((v) => (
+                  <SelectItem
+                    key={v.id}
+                    value={v.providerVoiceId || v.id}
+                    className="text-xs"
+                  >
                     {v.name}
                     {v.gender ? ` · ${v.gender}` : ""}
-                  </option>
-                ))
-              )}
-            </select>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Script Input + AI Auto-Tag */}

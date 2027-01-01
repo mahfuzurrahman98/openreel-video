@@ -329,17 +329,12 @@ export function EditorMenuBar({
       { label: t("Markers"), action: section("markers") },
       { label: t("Media Browser"), action: section("browser") },
       { label: t("Metadata"), action: section("metadata") },
-      { label: t("Review comments"), action: section("comments") },
       { label: t("Version history"), action: section("versions") },
       { label: t("Project templates"), action: section("templates") },
       null,
       { label: t("Manage plugins…"), description: t("Install effect plugins (.orplugin)"), action: () => usePluginManagerStore.getState().setOpen(true) },
     ],
     View: [
-      {
-        label: t("AI assist"),
-        action: () => ui().setPanelVisible("agentChat", true),
-      },
       { label: t("Action history"), action: () => ui().openModal("history") },
       {
         label: t("Project JSON / comments"),
@@ -399,7 +394,7 @@ export function EditorMenuBar({
       { label: t("Animation & effects tour"), action: launchMoGraphTour },
       // The lessons sheet is hosted by the desktop shell only; the web build has no host for it.
       ...(window.openreel?.platform === "desktop"
-        ? [{ label: t("Learn OpenReel…"), action: () => useOnboardingStore.getState().showSheet("lessons") }]
+        ? [{ label: t("Learn SapieCut…"), action: () => useOnboardingStore.getState().showSheet("lessons") }]
         : []),
       { label: t("Documentation"), action: () => { window.open(DOCS_URL, "_blank", "noopener,noreferrer"); } },
       { label: t("Report an issue"), action: () => { window.open(ISSUES_URL, "_blank", "noopener,noreferrer"); } },

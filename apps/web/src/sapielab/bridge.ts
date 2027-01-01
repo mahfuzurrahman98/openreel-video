@@ -327,7 +327,14 @@ interface SapieLabHashHandoff {
   appOrigin?: string;
   apiBaseUrl?: string;
   accessToken?: string;
+  user?: {
+    id?: string;
+    email?: string;
+    firstName?: string;
+    lastName?: string;
+  } | null;
   theme?: "light" | "dark";
+  route?: string;
   assets?: SapieLabMediaAsset[];
 }
 
@@ -361,7 +368,13 @@ function consumeHashHandoff(): SapieLabHashHandoff | null {
 
   // Immediately scrub token/payload from the address bar before React mounts.
   const hasAssets = Array.isArray(payload?.assets) && payload.assets.length > 0;
-  const cleanUrl = `${window.location.pathname}${window.location.search}${hasAssets ? "#/editor" : ""}`;
+  const targetRoute =
+    typeof payload?.route === "string" && payload.route.startsWith("#/")
+      ? payload.route
+      : hasAssets
+        ? "#/editor"
+        : "";
+  const cleanUrl = `${window.location.pathname}${window.location.search}${targetRoute}`;
   try {
     window.history.replaceState(null, "", cleanUrl);
   } catch {
@@ -399,6 +412,7 @@ export function initSapieLabBridge(): void {
           accessToken: handoff.accessToken,
           apiBaseUrl: handoff.apiBaseUrl,
           appOrigin: safeAppOrigin,
+          ...(handoff.user ? { user: handoff.user } : {}),
         });
         receivedHandoffAuth = true;
       } else {
@@ -444,6 +458,43 @@ export function initSapieLabBridge(): void {
   window.addEventListener("focus", maybeSyncSessionOnFocus);
   document.addEventListener("visibilitychange", maybeSyncSessionOnFocus);
 
+  const applyPopupHandoff = (rawPayload: unknown) => {
+    if (!rawPayload || typeof rawPayload !== "object") return;
+    const payload = rawPayload as SapieLabHashHandoff;
+    if (!payload.accessToken || !payload.apiBaseUrl) return;
+    if (!isAllowedApiBaseUrl(payload.apiBaseUrl)) return;
+    const safeAppOrigin =
+      payload.appOrigin && isAllowedOrigin(payload.appOrigin)
+        ? normalizeOrigin(payload.appOrigin) || ""
+        : "";
+    useSapieLabAuthStore.getState().setAuth({
+      accessToken: payload.accessToken,
+      apiBaseUrl: payload.apiBaseUrl,
+      appOrigin: safeAppOrigin,
+      ...(payload.user ? { user: payload.user } : {}),
+    });
+  };
+
+  if (typeof BroadcastChannel !== "undefined") {
+    const channel = new BroadcastChannel("sapielab-auth-channel");
+    channel.addEventListener("message", (ev: MessageEvent) => {
+      const msg = ev.data as { type?: string; payload?: unknown } | null;
+      if (msg?.type === "sapielab:popup-auth") {
+        applyPopupHandoff(msg.payload);
+      }
+    });
+  }
+
+  window.addEventListener("storage", (ev: StorageEvent) => {
+    if (ev.key !== "sapielab-popup-auth-handoff" || !ev.newValue) return;
+    try {
+      const parsed = JSON.parse(ev.newValue) as { payload?: unknown };
+      applyPopupHandoff(parsed?.payload);
+    } catch {
+      // ignore malformed storage payload
+    }
+  });
+
   window.addEventListener("message", (event: MessageEvent<SapieLabInboundMessage>) => {
     if (!isAllowedOrigin(event.origin)) return;
     if (event.source && event.source !== window.opener && event.source !== window.parent) {
@@ -470,6 +521,7 @@ export function initSapieLabBridge(): void {
         accessToken: data.accessToken,
         apiBaseUrl: data.apiBaseUrl,
         appOrigin: safeAppOrigin,
+        ...(data.user ? { user: data.user } : {}),
       });
       return;
     }

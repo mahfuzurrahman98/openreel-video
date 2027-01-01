@@ -4,6 +4,11 @@ import {
   Card,
   Input,
   Label as ShadcnLabel,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Textarea as ShadcnTextarea,
 } from "@openreel/ui";
 import {
@@ -227,7 +232,7 @@ export const SapieLabMusicPanel: React.FC = () => {
   };
 
   return (
-    <div className="p-3.5 space-y-4 w-full min-w-0 max-w-full">
+    <div className="flex flex-col gap-3 w-full min-w-0 max-w-full">
       <SapieLabPanelHeader icon={Music} title="AI Music Studio" />
 
       {!isConnected ? (
@@ -280,15 +285,19 @@ export const SapieLabMusicPanel: React.FC = () => {
             <ShadcnLabel className="block text-xs font-medium text-text-secondary">
               Vocal Gender
             </ShadcnLabel>
-            <select
-              value={vocalGender}
-              onChange={(e) => setVocalGender(e.target.value as "" | "f" | "m")}
-              className="w-full h-9 rounded-lg border border-border bg-bg-1 px-3 text-xs text-fg outline-none focus:border-primary"
+            <Select
+              value={vocalGender || "auto"}
+              onValueChange={(val) => setVocalGender(val === "auto" ? "" : (val as "f" | "m"))}
             >
-              <option value="">Auto</option>
-              <option value="f">Female</option>
-              <option value="m">Male</option>
-            </select>
+              <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-3 text-xs text-fg">
+                <SelectValue placeholder="Auto" />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="auto" className="text-xs">Auto</SelectItem>
+                <SelectItem value="f" className="text-xs">Female</SelectItem>
+                <SelectItem value="m" className="text-xs">Male</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {error && (

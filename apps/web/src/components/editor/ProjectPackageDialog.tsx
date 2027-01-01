@@ -130,7 +130,7 @@ export function ProjectPackageDialog({ onClose }: { onClose: () => void }) {
           suggestedName: exportFilename(snapshot.name, "oreelpack"),
           types: [
             {
-              description: "OpenReel project with media",
+              description: "SapieCut project with media",
               accept: { "application/octet-stream": [".oreelpack"] },
             },
           ],

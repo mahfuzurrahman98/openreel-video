@@ -23,6 +23,12 @@ export type SapieLabInboundMessage =
       accessToken: string;
       apiBaseUrl: string;
       appOrigin: string;
+      user?: {
+        id?: string;
+        email?: string;
+        firstName?: string;
+        lastName?: string;
+      } | null;
     }
   | {
       type: "sapielab:import-assets";

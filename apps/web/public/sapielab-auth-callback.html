@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Connecting SapieCut…</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        background: #171715;
+        color: #f5f5f0;
+        font: 14px/1.5 system-ui, -apple-system, sans-serif;
+        text-align: center;
+        padding: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="msg">Connecting your SapieLab account…</p>
+    <script>
+      (function () {
+        var hash = window.location.hash || "";
+        try {
+          window.history.replaceState(null, "", window.location.pathname);
+        } catch (_e) {}
+
+        if (!hash || hash.indexOf("#sl=") !== 0) {
+          document.getElementById("msg").textContent =
+            "No session payload received. You can close this window.";
+          return;
+        }
+
+        var encoded = hash.slice(4);
+        try {
+          var padded = encoded.replace(/-/g, "+").replace(/_/g, "/");
+          var mod = padded.length % 4;
+          if (mod) padded += "====".slice(mod);
+          var bin = atob(padded);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var payload = JSON.parse(new TextDecoder().decode(bytes));
+
+          if (typeof BroadcastChannel !== "undefined") {
+            var ch = new BroadcastChannel("sapielab-auth-channel");
+            ch.postMessage({ type: "sapielab:popup-auth", payload: payload });
+            ch.close();
+          }
+
+          try {
+            localStorage.setItem(
+              "sapielab-popup-auth-handoff",
+              JSON.stringify({ ts: Date.now(), payload: payload }),
+            );
+            localStorage.removeItem("sapielab-popup-auth-handoff");
+          } catch (_s) {}
+
+          document.getElementById("msg").textContent =
+            "Connected! Closing window…";
+          window.close();
+          setTimeout(function () {
+            document.getElementById("msg").textContent =
+              "Connected to SapieCut. You can close this window.";
+          }, 400);
+        } catch (_err) {
+          document.getElementById("msg").textContent =
+            "Could not complete sign-in handoff. You can close this window.";
+        }
+      })();
+    </script>
+  </body>
+</html>

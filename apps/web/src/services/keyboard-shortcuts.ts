@@ -1107,8 +1107,8 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
 const PRESETS: ShortcutPreset[] = [
   {
     id: "openreel",
-    name: "OpenReel Default",
-    description: "Default OpenReel shortcuts",
+    name: "SapieCut Default",
+    description: "Default SapieCut shortcuts",
     shortcuts: {},
   },
   {

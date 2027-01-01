@@ -6,11 +6,9 @@ import {
   Pencil,
   PanelsTopLeft,
   Shapes,
-  Sparkles,
   BookText,
   SlidersHorizontal,
   Bookmark,
-  MessageCircle,
   History,
   FolderSearch,
   Tags,
@@ -29,19 +27,35 @@ import {
 } from "../../stores/editor-workspace-store";
 import { useT } from "@openreel/i18n/react";
 
+function SapieLabRailIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="lucide"
+    >
+      <path d="M2.5 13.2c1.2 0 1.8-.9 1.8-2.2V9.2a1.9 1.9 0 0 1 3.8 0v7.8a2.0 2.0 0 0 0 4 0V6.6a1.95 1.95 0 0 1 3.9 0v8.6a1.9 1.9 0 0 0 3.8 0v-1.5c0-1.1.6-1.9 1.7-1.9" />
+    </svg>
+  );
+}
+
 const tools = [
   ["media", "Media", Film],
+  ["ai", "SapieLab", SapieLabRailIcon],
   ["audio", "Audio", Music2],
   ["text", "Text & captions", Type],
   ["effects", "Effects", Pencil],
   ["transitions", "Transitions", PanelsTopLeft],
   ["graphics", "Graphics", Shapes],
-  ["ai", "AI Generate", Sparkles],
   ["recipes", "Recipes", BookText],
   ["markers", "Markers", Bookmark],
   ["browser", "Media Browser", FolderSearch],
   ["metadata", "Metadata", Tags],
-  ["comments", "Comments", MessageCircle],
   ["versions", "Versions", History],
 ] as const;
 
@@ -59,6 +73,7 @@ export function EditorActionRail() {
     active: boolean,
     onClick: () => void,
     icon: React.ReactNode,
+    disabled = false,
   ) => (
     <Tooltip key={label}>
       <TooltipTrigger asChild>
@@ -67,13 +82,16 @@ export function EditorActionRail() {
           size="icon"
           aria-label={t(label)}
           aria-pressed={active}
-          className={`workspace-rail-button ${active ? "is-active" : ""}`}
-          onClick={onClick}
+          disabled={disabled}
+          className={`workspace-rail-button ${active ? "is-active" : ""} ${disabled ? "opacity-40 cursor-not-allowed pointer-events-auto" : ""}`}
+          onClick={disabled ? undefined : onClick}
         >
           {icon}
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="right">{t(label)}</TooltipContent>
+      <TooltipContent side="right">
+        {disabled ? `${t(label)} (${t("Coming soon")})` : t(label)}
+      </TooltipContent>
     </Tooltip>
   );
   return (
@@ -86,10 +104,10 @@ export function EditorActionRail() {
         <div className="workspace-rail-scroll" data-testid="workspace-rail-scroll">
         {railButton(
           "AI Editor chat",
-          chatVisible,
-          () =>
-            useUIStore.getState().setPanelVisible("agentChat", !chatVisible),
+          false,
+          () => {},
           <MessageSquare />,
+          true,
         )}
         {tools.map(([value, label, Icon]) =>
           railButton(

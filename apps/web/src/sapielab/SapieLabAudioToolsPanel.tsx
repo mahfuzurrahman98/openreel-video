@@ -4,6 +4,11 @@ import {
   Card,
   Input,
   Label as ShadcnLabel,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Textarea as ShadcnTextarea,
   cn,
 } from "@openreel/ui";
@@ -346,24 +351,29 @@ export const SapieLabAudioToolsPanel: React.FC<{ initialTab?: AudioToolTab }> = 
           Refresh
         </Button>
       </div>
-      <select
-        value={uploadedFile ? "" : selectedClipId}
-        onChange={(e) => {
+      <Select
+        value={uploadedFile ? undefined : selectedClipId || undefined}
+        onValueChange={(val) => {
           setUploadedFile(null);
-          setSelectedClipId(e.target.value);
+          setSelectedClipId(val);
         }}
-        className="w-full h-9 rounded-lg border border-border bg-bg-1 px-3 text-xs text-fg outline-none focus:border-primary"
+        disabled={clips.length === 0}
       >
-        {clips.length === 0 ? (
-          <option value="">No audio/video clips on timeline</option>
-        ) : (
-          clips.map((c) => (
-            <option key={c.clipId} value={c.clipId}>
+        <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-3 text-xs text-fg">
+          <SelectValue
+            placeholder={
+              clips.length === 0 ? "No audio/video clips on timeline" : "Select clip"
+            }
+          />
+        </SelectTrigger>
+        <SelectContent position="popper" className="max-h-60">
+          {clips.map((c) => (
+            <SelectItem key={c.clipId} value={c.clipId} className="text-xs">
               {c.label} ({c.duration.toFixed(1)}s)
-            </option>
-          ))
-        )}
-      </select>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <label className="flex items-center justify-center gap-1.5 h-8 rounded-lg border border-dashed border-border bg-bg-1 px-3 text-[11px] text-fg-2 hover:bg-bg-2 cursor-pointer transition-colors">
         <Upload size={12} />
         <span className="truncate">{uploadedFile ? uploadedFile.name : "Or upload audio file"}</span>
@@ -378,7 +388,7 @@ export const SapieLabAudioToolsPanel: React.FC<{ initialTab?: AudioToolTab }> = 
   );
 
   return (
-    <div className="p-3.5 space-y-4 w-full min-w-0 max-w-full">
+    <div className="flex flex-col gap-3 w-full min-w-0 max-w-full">
       <audio
         ref={audioRef}
         src={resultUrl ?? undefined}
@@ -440,21 +450,25 @@ export const SapieLabAudioToolsPanel: React.FC<{ initialTab?: AudioToolTab }> = 
                   <ShadcnLabel className="block text-xs font-medium text-text-secondary">
                     Model
                   </ShadcnLabel>
-                  <select
+                  <Select
                     value={dialogueModel}
-                    onChange={(e) =>
+                    onValueChange={(val) =>
                       setDialogueModel(
-                        e.target.value as "eleven_v3" | "eleven_v4" | "eleven_v4_turbo",
+                        val as "eleven_v3" | "eleven_v4" | "eleven_v4_turbo",
                       )
                     }
-                    className="w-full h-9 rounded-lg border border-border bg-bg-1 px-2.5 text-xs text-fg outline-none focus:border-primary"
                   >
-                    {DIALOGUE_MODELS.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-2.5 text-xs text-fg">
+                      <SelectValue placeholder="Select model" />
+                    </SelectTrigger>
+                    <SelectContent position="popper">
+                      {DIALOGUE_MODELS.map((m) => (
+                        <SelectItem key={m.id} value={m.id} className="text-xs">
+                          {m.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1.5">
                   <ShadcnLabel className="block text-xs font-medium text-text-secondary">
@@ -476,23 +490,32 @@ export const SapieLabAudioToolsPanel: React.FC<{ initialTab?: AudioToolTab }> = 
                 {turns.map((turn, idx) => (
                   <Card key={turn.id} className="rounded-lg shadow-none bg-bg-1 border border-border p-2.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <select
-                        value={turn.voiceId}
-                        onChange={(e) =>
+                      <Select
+                        value={turn.voiceId || undefined}
+                        onValueChange={(val) =>
                           setTurns((prev) =>
                             prev.map((t) =>
-                              t.id === turn.id ? { ...t, voiceId: e.target.value } : t,
+                              t.id === turn.id ? { ...t, voiceId: val } : t,
                             ),
                           )
                         }
-                        className="flex-1 h-8 rounded-md border border-border bg-bg-2 px-2 text-xs text-fg outline-none"
+                        disabled={voices.length === 0}
                       >
-                        {voices.map((v) => (
-                          <option key={v.id} value={v.providerVoiceId || v.id}>
-                            Speaker {idx + 1}: {v.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className="flex-1 h-8 rounded-md border-border bg-bg-2 px-2 text-xs text-fg">
+                          <SelectValue placeholder={`Speaker ${idx + 1}: Select voice`} />
+                        </SelectTrigger>
+                        <SelectContent position="popper" className="max-h-60">
+                          {voices.map((v) => (
+                            <SelectItem
+                              key={v.id}
+                              value={v.providerVoiceId || v.id}
+                              className="text-xs"
+                            >
+                              Speaker {idx + 1}: {v.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       {turns.length > 2 && (
                         <Button
                           type="button"
@@ -571,18 +594,27 @@ export const SapieLabAudioToolsPanel: React.FC<{ initialTab?: AudioToolTab }> = 
                   <ShadcnLabel className="block text-xs font-medium text-text-secondary">
                     Target Voice
                   </ShadcnLabel>
-                  <select
-                    value={targetVoiceId}
-                    onChange={(e) => setTargetVoiceId(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-border bg-bg-1 px-3 text-xs text-fg outline-none focus:border-primary"
+                  <Select
+                    value={targetVoiceId || undefined}
+                    onValueChange={setTargetVoiceId}
+                    disabled={voices.length === 0}
                   >
-                    {voices.map((v) => (
-                      <option key={v.id} value={v.providerVoiceId || v.id}>
-                        {v.name}
-                        {v.gender ? ` · ${v.gender}` : ""}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-3 text-xs text-fg">
+                      <SelectValue placeholder="Select voice" />
+                    </SelectTrigger>
+                    <SelectContent position="popper" className="max-h-60">
+                      {voices.map((v) => (
+                        <SelectItem
+                          key={v.id}
+                          value={v.providerVoiceId || v.id}
+                          className="text-xs"
+                        >
+                          {v.name}
+                          {v.gender ? ` · ${v.gender}` : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
 
@@ -604,33 +636,35 @@ export const SapieLabAudioToolsPanel: React.FC<{ initialTab?: AudioToolTab }> = 
                     <ShadcnLabel className="block text-xs font-medium text-text-secondary">
                       From
                     </ShadcnLabel>
-                    <select
-                      value={sourceLang}
-                      onChange={(e) => setSourceLang(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-border bg-bg-1 px-2.5 text-xs text-fg outline-none"
-                    >
-                      {DUBBING_LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.code}>
-                          {l.label}
-                        </option>
-                      ))}
-                    </select>
+                    <Select value={sourceLang} onValueChange={setSourceLang}>
+                      <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-2.5 text-xs text-fg">
+                        <SelectValue placeholder="Source" />
+                      </SelectTrigger>
+                      <SelectContent position="popper" className="max-h-60">
+                        {DUBBING_LANGUAGES.map((l) => (
+                          <SelectItem key={l.code} value={l.code} className="text-xs">
+                            {l.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-1.5">
                     <ShadcnLabel className="block text-xs font-medium text-text-secondary">
                       To
                     </ShadcnLabel>
-                    <select
-                      value={targetLang}
-                      onChange={(e) => setTargetLang(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-border bg-bg-1 px-2.5 text-xs text-fg outline-none"
-                    >
-                      {DUBBING_LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.code}>
-                          {l.label}
-                        </option>
-                      ))}
-                    </select>
+                    <Select value={targetLang} onValueChange={setTargetLang}>
+                      <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-2.5 text-xs text-fg">
+                        <SelectValue placeholder="Target" />
+                      </SelectTrigger>
+                      <SelectContent position="popper" className="max-h-60">
+                        {DUBBING_LANGUAGES.map((l) => (
+                          <SelectItem key={l.code} value={l.code} className="text-xs">
+                            {l.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               )}

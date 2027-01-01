@@ -1,5 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Card, Input, Label as ShadcnLabel } from "@openreel/ui";
+import {
+  Button,
+  Card,
+  Input,
+  Label as ShadcnLabel,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@openreel/ui";
 import {
   AlertTriangle,
   Loader2,
@@ -166,7 +176,7 @@ export const SapieLabSttPanel: React.FC = () => {
   };
 
   return (
-    <div className="p-3.5 space-y-4 w-full min-w-0 max-w-full">
+    <div className="flex flex-col gap-3 w-full min-w-0 max-w-full">
       <SapieLabPanelHeader icon={Subtitles} title="Cloud Captions (STT)" />
 
       {!isConnected ? (
@@ -196,24 +206,29 @@ export const SapieLabSttPanel: React.FC = () => {
                 Refresh
               </Button>
             </div>
-            <select
-              value={uploadedFile ? "" : selectedClipId}
-              onChange={(e) => {
+            <Select
+              value={uploadedFile ? undefined : selectedClipId || undefined}
+              onValueChange={(val) => {
                 setUploadedFile(null);
-                setSelectedClipId(e.target.value);
+                setSelectedClipId(val);
               }}
-              className="w-full h-9 rounded-lg border border-border bg-bg-1 px-3 text-xs text-fg outline-none focus:border-primary"
+              disabled={clips.length === 0}
             >
-              {clips.length === 0 ? (
-                <option value="">No audio/video clips on timeline</option>
-              ) : (
-                clips.map((c) => (
-                  <option key={c.clipId} value={c.clipId}>
+              <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-3 text-xs text-fg">
+                <SelectValue
+                  placeholder={
+                    clips.length === 0 ? "No audio/video clips on timeline" : "Select clip"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent position="popper" className="max-h-60">
+                {clips.map((c) => (
+                  <SelectItem key={c.clipId} value={c.clipId} className="text-xs">
                     {c.label} ({c.duration.toFixed(1)}s)
-                  </option>
-                ))
-              )}
-            </select>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <label className="flex items-center justify-center gap-1.5 h-8 rounded-lg border border-dashed border-border bg-bg-1 px-3 text-[11px] text-fg-2 hover:bg-bg-2 cursor-pointer transition-colors">
               <Upload size={12} />
               <span className="truncate">
@@ -244,17 +259,18 @@ export const SapieLabSttPanel: React.FC = () => {
             <ShadcnLabel className="block text-xs font-medium text-text-secondary">
               Language
             </ShadcnLabel>
-            <select
-              value={languageCode}
-              onChange={(e) => setLanguageCode(e.target.value)}
-              className="w-full h-9 rounded-lg border border-border bg-bg-1 px-3 text-xs text-fg outline-none focus:border-primary"
-            >
-              {STT_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
+            <Select value={languageCode} onValueChange={setLanguageCode}>
+              <SelectTrigger className="w-full h-9 rounded-lg border-border bg-bg-1 px-3 text-xs text-fg">
+                <SelectValue placeholder="Select language" />
+              </SelectTrigger>
+              <SelectContent position="popper" className="max-h-60">
+                {STT_LANGUAGES.map((l) => (
+                  <SelectItem key={l.code} value={l.code} className="text-xs">
+                    {l.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <label className="flex items-center justify-between gap-3 rounded-lg border border-border bg-bg-1 px-3 py-2.5 cursor-pointer">

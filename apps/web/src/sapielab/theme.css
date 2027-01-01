@@ -91,3 +91,32 @@ html.dark {
   --input: 45 5% 28%;
   --ring: 18 76% 55%;
 }
+
+/* Topbar project title input: prevent overflow clipping top/bottom focus borders */
+.workspace-topbar .workspace-project {
+  padding: 4px 10px;
+}
+
+.workspace-topbar .workspace-project input {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.workspace-topbar .workspace-project input:hover:not(:focus) {
+  background: var(--hover);
+  border-color: var(--border);
+}
+
+.workspace-topbar .workspace-project input:focus,
+.workspace-topbar .workspace-project input:focus-visible {
+  background: var(--bg-2);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--accent) 32%, transparent) !important;
+  outline: none !important;
+}

@@ -55,7 +55,7 @@ export const ConnectSnippets: React.FC<ConnectSnippetsProps> = ({ status, onRetr
       shown: claudeCodeCommand(shimPath),
       copy: claudeCodeCommand(shimPath),
       label: "Command",
-      help: "Run this once in a terminal. Claude Code then lists OpenReel as an MCP server.",
+      help: "Run this once in a terminal. Claude Code then lists SapieCut as an MCP server.",
     },
     desktop: {
       shown: clientConfigJson(shimPath),

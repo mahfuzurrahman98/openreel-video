@@ -44,13 +44,7 @@ export const useThemeStore = create<ThemeState>()(
       },
 
       toggleTheme: () => {
-        const currentMode = get().mode;
-        const nextMode: ThemeMode =
-          currentMode === "light"
-            ? "dark"
-            : currentMode === "dark"
-              ? "auto"
-              : "light";
+        const nextMode: ThemeMode = get().isDark ? "light" : "dark";
         get().setMode(nextMode);
       },
     }),
