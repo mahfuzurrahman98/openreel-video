@@ -7,7 +7,8 @@ node_modules
 **/coverage
 **/test-results
 **/.vite
-apps/desktop
+apps/desktop/*
+!apps/desktop/package.json
 apps/web/e2e
 docs
 examples

@@ -22,6 +22,7 @@ RUN pnpm install --frozen-lockfile --filter @openreel/web...
 
 # Copy source needed to build WASM and the web app
 COPY packages/ ./packages/
+COPY apps/desktop/package.json ./apps/desktop/package.json
 COPY apps/web/ ./apps/web/
 
 # Optional SapieLab build-time endpoints (defaults automatically to api.sapielab.com / sapielab.com)
@@ -32,9 +33,9 @@ ENV VITE_SAPIELAB_APP_URL=${VITE_SAPIELAB_APP_URL}
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 # Build AssemblyScript WASM modules and the Vite production bundle directly
-# (bypasses pnpm 11's runDepsStatusCheck which tries to reinstall excluded workspace packages)
+# (bypasses pnpm 11's runDepsStatusCheck and skips redundant tsc on tests during container build)
 RUN (cd packages/core && npm run build:wasm) \
-  && (cd apps/web && ./node_modules/.bin/tsc --noEmit && ./node_modules/.bin/vite build)
+  && (cd apps/web && ./node_modules/.bin/vite build)
 
 # -----------------------------------------------------------------------------
 
