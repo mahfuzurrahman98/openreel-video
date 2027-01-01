@@ -1,5 +1,4 @@
 import {
-  MessageSquare,
   Film,
   Music2,
   Type,
@@ -45,8 +44,8 @@ function SapieLabRailIcon() {
 }
 
 const tools = [
-  ["media", "Media", Film],
   ["ai", "SapieLab", SapieLabRailIcon],
+  ["media", "Media", Film],
   ["audio", "Audio", Music2],
   ["text", "Text & captions", Type],
   ["effects", "Effects", Pencil],
@@ -102,13 +101,6 @@ export function EditorActionRail() {
         className="workspace-rail"
       >
         <div className="workspace-rail-scroll" data-testid="workspace-rail-scroll">
-        {railButton(
-          "AI Editor chat",
-          false,
-          () => {},
-          <MessageSquare />,
-          true,
-        )}
         {tools.map(([value, label, Icon]) =>
           railButton(
             label,

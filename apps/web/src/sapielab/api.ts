@@ -435,17 +435,25 @@ export async function fetchSapieLabAudioBlob(
       ? `${appOrigin}/api/audio-proxy?url=${encodeURIComponent(absoluteUrl)}`
       : absoluteUrl;
 
-  const res = await fetch(proxiedUrl);
-  if (res.ok) {
-    return await res.blob();
-  }
-  if (proxiedUrl !== absoluteUrl) {
-    const directRes = await fetch(absoluteUrl);
-    if (directRes.ok) {
-      return await directRes.blob();
+  try {
+    const res = await fetch(proxiedUrl);
+    if (res.ok) {
+      return await res.blob();
+    }
+    if (proxiedUrl === absoluteUrl) {
+      throw new Error(`Failed to download generated audio (${res.status})`);
+    }
+  } catch (err) {
+    if (proxiedUrl === absoluteUrl) {
+      throw err;
     }
   }
-  throw new Error(`Failed to download generated audio (${res.status})`);
+
+  const directRes = await fetch(absoluteUrl);
+  if (directRes.ok) {
+    return await directRes.blob();
+  }
+  throw new Error(`Failed to download generated audio (${directRes.status})`);
 }
 
 export async function fetchSapieLabTaskSrt(taskId: string): Promise<string> {
