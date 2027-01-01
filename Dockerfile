@@ -32,7 +32,9 @@ ENV VITE_SAPIELAB_APP_URL=${VITE_SAPIELAB_APP_URL}
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 # Build AssemblyScript WASM modules and the Vite production bundle
-RUN pnpm build:wasm && pnpm --filter @openreel/web build
+# (skip pnpm 11's automatic full-workspace reinstall since apps/desktop is intentionally excluded)
+ENV npm_config_verify_deps_before_run=false
+RUN pnpm --filter @openreel/core build:wasm && pnpm --filter @openreel/web build
 
 # -----------------------------------------------------------------------------
 
