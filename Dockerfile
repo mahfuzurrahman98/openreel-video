@@ -15,6 +15,7 @@ COPY packages/ui/package.json ./packages/ui/
 COPY packages/agent/package.json ./packages/agent/
 COPY packages/collab/package.json ./packages/collab/
 COPY packages/i18n/package.json ./packages/i18n/
+COPY patches/ ./patches/
 
 # Install dependencies strictly for @openreel/web and its workspace packages
 RUN pnpm install --frozen-lockfile --filter @openreel/web...
