@@ -1,0 +1,1425 @@
+{
+    "languages": [
+        {
+            "code": "af",
+            "name": "Afrikaans",
+            "flagCode": "za",
+            "accents": ["neutral"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "am",
+            "name": "Amharic",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"],
+            "flagCode": "et"
+        },
+        {
+            "code": "ar",
+            "name": "Arabic",
+            "flagCode": "ae",
+            "accents": [
+                "algerian",
+                "egyptian",
+                "gulf",
+                "iraqi",
+                "jordanian",
+                "kuwaiti",
+                "levantine",
+                "modern",
+                "modern standard",
+                "moroccan",
+                "palestinian",
+                "saudi",
+                "standard",
+                "syrian",
+                "tunisian"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "hy",
+            "name": "Armenian",
+            "flagCode": "am",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "as",
+            "name": "Assamese",
+            "flagCode": "in",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ast",
+            "name": "Asturian",
+            "flagCode": "es",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "az",
+            "name": "Azerbaijani",
+            "flagCode": "az",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "be",
+            "name": "Belarusian",
+            "flagCode": "by",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "bn",
+            "name": "Bengali",
+            "flagCode": "bd",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "bs",
+            "name": "Bosnian",
+            "flagCode": "ba",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "bg",
+            "name": "Bulgarian",
+            "flagCode": "bg",
+            "accents": ["central", "sofia", "southern", "standard"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "my",
+            "name": "Burmese",
+            "flagCode": "mm",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "yue",
+            "name": "Cantonese",
+            "flagCode": "hk",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "ca",
+            "name": "Catalan",
+            "flagCode": "es-ct",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ceb",
+            "name": "Cebuano",
+            "flagCode": "ph",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ny",
+            "name": "Chichewa",
+            "flagCode": "mw",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "zh",
+            "name": "Chinese",
+            "flagCode": "cn",
+            "accents": [
+                "beijing",
+                "beijing mandarin",
+                "central",
+                "hong kong cantonese",
+                "northern",
+                "singapore mandarin",
+                "southern",
+                "standard",
+                "taiwan mandarin"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "hr",
+            "name": "Croatian",
+            "flagCode": "hr",
+            "accents": [
+                "central",
+                "dubrovnik",
+                "istrian",
+                "northern",
+                "southern",
+                "standard",
+                "zagreb"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "cs",
+            "name": "Czech",
+            "flagCode": "cz",
+            "accents": [
+                "central",
+                "moravian",
+                "northern",
+                "prague",
+                "silesian",
+                "southern",
+                "standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "da",
+            "name": "Danish",
+            "flagCode": "dk",
+            "accents": [
+                "central",
+                "copenhagen",
+                "jutlandic",
+                "northern",
+                "southern",
+                "standard",
+                "zealandic"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "nl",
+            "name": "Dutch",
+            "flagCode": "nl",
+            "accents": [
+                "brabantian",
+                "central",
+                "flemish",
+                "gronings",
+                "limburgish",
+                "northern",
+                "southern",
+                "standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "en",
+            "name": "English",
+            "flagCode": "us",
+            "accents": [
+                "african",
+                "african american",
+                "american",
+                "arabic",
+                "australian",
+                "boston",
+                "british",
+                "British",
+                "canadian",
+                "central",
+                "chicago",
+                "chinese",
+                "cockney",
+                "croatian",
+                "czech",
+                "danish",
+                "dutch",
+                "en-american",
+                "en-british",
+                "en-canadian",
+                "en-filipino",
+                "en-indian",
+                "en-scottish",
+                "en-singaporean",
+                "filipino",
+                "finnish",
+                "french",
+                "geordie",
+                "german",
+                "greek",
+                "hindi",
+                "indian",
+                "indonesian",
+                "irish",
+                "italian",
+                "jamaican",
+                "japanese",
+                "korean",
+                "malay",
+                "new york",
+                "new zealand",
+                "nigerian",
+                "northern",
+                "polish",
+                "portuguese",
+                "received pronunciation",
+                "romanian",
+                "russian",
+                "scottish",
+                "singaporean",
+                "slovak",
+                "south african",
+                "southern",
+                "spanish",
+                "standard",
+                "swedish",
+                "tamil",
+                "turkish",
+                "ukrainian",
+                "us midwest",
+                "us northeast",
+                "us southern",
+                "welsh",
+                "yorkshire"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5",
+                "eleven_turbo_v2",
+                "eleven_flash_v2"
+            ]
+        },
+        {
+            "code": "et",
+            "name": "Estonian",
+            "flagCode": "ee",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "fil",
+            "name": "Filipino",
+            "flagCode": "ph",
+            "accents": [
+                "cebuano",
+                "central",
+                "fil-cebuano",
+                "fil-standard",
+                "southern",
+                "standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "fi",
+            "name": "Finnish",
+            "flagCode": "fi",
+            "accents": ["central", "helsinki", "southern", "standard", "turku"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "fr",
+            "name": "French",
+            "flagCode": "fr",
+            "accents": [
+                "acadian",
+                "african",
+                "belgian",
+                "cajun",
+                "central",
+                "creole",
+                "meridional",
+                "northern",
+                "parisian",
+                "quebec",
+                "southern",
+                "standard",
+                "swiss"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "ff",
+            "name": "Fula (Pulaar)",
+            "flagCode": "sn",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "gl",
+            "name": "Galician",
+            "flagCode": "es-ga",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ka",
+            "name": "Georgian",
+            "flagCode": "ge",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "de",
+            "name": "German",
+            "flagCode": "de",
+            "accents": [
+                "american german",
+                "bavarian",
+                "berlinerisch",
+                "central",
+                "de-standard",
+                "german",
+                "rhine franconian",
+                "saxon",
+                "southern",
+                "standard",
+                "swabian"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "el",
+            "name": "Greek",
+            "flagCode": "gr",
+            "accents": [
+                "aegean",
+                "athenian",
+                "central",
+                "cypriot",
+                "macedonian",
+                "northern",
+                "southern",
+                "standard",
+                "vi-standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "gu",
+            "name": "Gujarati",
+            "flagCode": "in",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ha",
+            "name": "Hausa",
+            "flagCode": "ng",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "he",
+            "name": "Hebrew",
+            "flagCode": "il",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "hi",
+            "name": "Hindi",
+            "flagCode": "in",
+            "accents": [
+                "awadhi",
+                "bengali",
+                "bhojpuri",
+                "bihari",
+                "central",
+                "chhattisgarhi",
+                "gujarati",
+                "haryanvi",
+                "indian",
+                "malvi",
+                "marathi",
+                "marwadi",
+                "northern",
+                "punjabi",
+                "rajasthani",
+                "southern",
+                "standard",
+                "tamil",
+                "telegu"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "hu",
+            "name": "Hungarian",
+            "flagCode": "hu",
+            "accents": ["budapest", "central", "northern", "southern", "standard"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "is",
+            "name": "Icelandic",
+            "flagCode": "is",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "id",
+            "name": "Indonesian",
+            "flagCode": "id",
+            "accents": ["balinese", "id-standard", "javanese", "standard", "sundanese"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "ga",
+            "name": "Irish",
+            "flagCode": "ie",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "it",
+            "name": "Italian",
+            "flagCode": "it",
+            "accents": [
+                "calabrese",
+                "central",
+                "florentine",
+                "genoese",
+                "milanese",
+                "neapolitan",
+                "northern",
+                "romanesco",
+                "sicilian",
+                "southern",
+                "standard",
+                "ticinese ",
+                "tuscan",
+                "venetian"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "ja",
+            "name": "Japanese",
+            "flagCode": "jp",
+            "accents": ["kansai", "kanto", "kyushu", "standard", "tohoku"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "jv",
+            "name": "Javanese",
+            "flagCode": "id",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "kam",
+            "name": "Kamba",
+            "flagCode": "ke",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "kn",
+            "name": "Kannada",
+            "flagCode": "in",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "kk",
+            "name": "Kazakh",
+            "flagCode": "kz",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ky",
+            "name": "Kirghiz",
+            "flagCode": "kg",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ko",
+            "name": "Korean",
+            "flagCode": "kr",
+            "accents": [
+                "chungcheong",
+                "gyeongsang",
+                "hamgyong",
+                "jeolla",
+                "seoul",
+                "southern",
+                "standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "lo",
+            "name": "Lao",
+            "flagCode": "la",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "lv",
+            "name": "Latvian",
+            "flagCode": "lv",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ln",
+            "name": "Lingala",
+            "flagCode": "cd",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "lt",
+            "name": "Lithuanian",
+            "flagCode": "lt",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "lg",
+            "name": "Luganda",
+            "flagCode": "ug",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "lb",
+            "name": "Luxembourgish",
+            "flagCode": "lu",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "mk",
+            "name": "Macedonian",
+            "flagCode": "mk",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ms",
+            "name": "Malay",
+            "flagCode": "my",
+            "accents": [
+                "brunei",
+                "central",
+                "malaysian",
+                "northern",
+                "singaporean",
+                "southern",
+                "standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "ml",
+            "name": "Malayalam",
+            "flagCode": "in",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "mt",
+            "name": "Maltese",
+            "flagCode": "mt",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "mi",
+            "name": "Maori",
+            "flagCode": "nz",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "mr",
+            "name": "Marathi",
+            "flagCode": "in",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "mn",
+            "name": "Mongolian",
+            "flagCode": "mn",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "ne",
+            "name": "Nepali",
+            "flagCode": "np",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "no",
+            "name": "Norwegian",
+            "flagCode": "no",
+            "accents": ["bergen", "central", "northern", "oslo", "southern", "standard"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "oc",
+            "name": "Occitan",
+            "flagCode": "fr",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "or",
+            "name": "Odia",
+            "flagCode": "in",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "ps",
+            "name": "Pashto",
+            "flagCode": "af",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "fa",
+            "name": "Persian",
+            "flagCode": "ir",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "pl",
+            "name": "Polish",
+            "flagCode": "pl",
+            "accents": ["kashubian", "mazovian", "podhale", "silesian", "standard"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "pt",
+            "name": "Portuguese",
+            "flagCode": "pt",
+            "accents": [
+                "african",
+                "brazilian",
+                "central",
+                "european",
+                "madeiran",
+                "northern",
+                "southern",
+                "standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "pa",
+            "name": "Punjabi",
+            "flagCode": "in",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ro",
+            "name": "Romanian",
+            "flagCode": "ro",
+            "accents": [
+                "bucovina",
+                "central",
+                "moldovan",
+                "northern",
+                "southern",
+                "standard",
+                "transylvanian"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "ru",
+            "name": "Russian",
+            "flagCode": "ru",
+            "accents": [
+                "central",
+                "moscow",
+                "northern",
+                "saint petersburg",
+                "southern",
+                "standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "sr",
+            "name": "Serbian",
+            "flagCode": "rs",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "sn",
+            "name": "Shona",
+            "flagCode": "zw",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "sd",
+            "name": "Sindhi",
+            "flagCode": "pk",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "sk",
+            "name": "Slovak",
+            "flagCode": "sk",
+            "accents": ["central", "eastern", "northern", "southern", "standard", "western"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "sl",
+            "name": "Slovenian",
+            "flagCode": "si",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "so",
+            "name": "Somali",
+            "flagCode": "so",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "ckb",
+            "name": "Sorani Kurdish",
+            "flagCode": "iq",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "es",
+            "name": "Spanish",
+            "flagCode": "es",
+            "accents": [
+                "american",
+                "andalusian",
+                "argentine",
+                "canary islands",
+                "caribbean",
+                "castillian",
+                "central",
+                "chilean",
+                "colombian",
+                "cuban",
+                "dominican",
+                "ecuadorian",
+                "es-argentine",
+                "es-colombian",
+                "es-venezuelan",
+                "galician",
+                "latin",
+                "latin american",
+                "mexican",
+                "northern",
+                "peninsular",
+                "peruvian",
+                "puerto rican",
+                "southern",
+                "standard",
+                "venezuelan"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "sw",
+            "name": "Swahili",
+            "flagCode": "ke",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "sv",
+            "name": "Swedish",
+            "flagCode": "se",
+            "accents": [
+                "central",
+                "gothenburg",
+                "northern",
+                "scanian",
+                "southern",
+                "standard",
+                "stockholm"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "tg",
+            "name": "Tajik",
+            "flagCode": "tj",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "ta",
+            "name": "Tamil",
+            "flagCode": "in",
+            "accents": [
+                "central",
+                "chennai",
+                "coimbatore",
+                "madurai",
+                "northern",
+                "salem",
+                "southern",
+                "standard",
+                "thanjavur",
+                "tirunelveli"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "te",
+            "name": "Telugu",
+            "flagCode": "in",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "th",
+            "name": "Thai",
+            "flagCode": "th",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "tr",
+            "name": "Turkish",
+            "flagCode": "tr",
+            "accents": [
+                "aegean",
+                "american",
+                "anatolian",
+                "british",
+                "central",
+                "eastern",
+                "istanbul",
+                "northern",
+                "standard"
+            ],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "uk",
+            "name": "Ukrainian",
+            "flagCode": "ua",
+            "accents": ["kiev", "standard"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_multilingual_v2",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "ur",
+            "name": "Urdu",
+            "flagCode": "pk",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "uz",
+            "name": "Uzbek",
+            "flagCode": "uz",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "vi",
+            "name": "Vietnamese",
+            "flagCode": "vn",
+            "accents": ["central", "northern", "southern", "standard"],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational",
+                "eleven_flash_v2_5",
+                "eleven_turbo_v2_5"
+            ]
+        },
+        {
+            "code": "cy",
+            "name": "Welsh",
+            "flagCode": "gb-wls",
+            "accents": [],
+            "supportedModels": [
+                "eleven_v4",
+                "eleven_v4_turbo",
+                "eleven_v3",
+                "eleven_v3_conversational"
+            ]
+        },
+        {
+            "code": "wo",
+            "name": "Wolof",
+            "flagCode": "sn",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "yo",
+            "name": "Yoruba",
+            "flagCode": "ng",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        },
+        {
+            "code": "zu",
+            "name": "Zulu",
+            "flagCode": "za",
+            "accents": [],
+            "supportedModels": ["eleven_v4", "eleven_v4_turbo"]
+        }
+    ]
+}

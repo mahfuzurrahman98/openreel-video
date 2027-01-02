@@ -46,6 +46,34 @@ import {
   SapieLabPanelHeader,
   SapieLabPlanWarning,
 } from "./SapieLabConnectCard";
+import { loadSapieLabPrefs, saveSapieLabPrefs } from "./prefs";
+import languagesData from "./languages.json";
+
+interface LanguageEntry {
+  code: string;
+  name: string;
+  supportedModels?: string[];
+}
+
+const ALL_LANGUAGES = (languagesData.languages ?? []) as LanguageEntry[];
+
+const TTS_PREFS_KEY = "sapielab-tts-prefs";
+
+interface SapieLabTtsPrefs {
+  mode: TtsMode;
+  server: string;
+  model: string;
+  language: string;
+  selectedVoiceId: string;
+  withTranscript: boolean;
+  showAdvanced: boolean;
+  stability: number;
+  similarity: number;
+  speed: number;
+  styleExaggeration: number;
+  speakerBoost: boolean;
+  [key: string]: unknown;
+}
 
 type TtsMode = "global" | "bangla" | "cloned";
 
@@ -63,40 +91,23 @@ const BANGLA_SERVERS = [
 ] as const;
 
 const GLOBAL_MODELS = [
-  { id: "eleven_multilingual_v2", label: "Multilingual V2" },
   { id: "eleven_v4", label: "V4" },
   { id: "eleven_v4_turbo", label: "V4 Turbo" },
   { id: "eleven_v3", label: "V3" },
+  { id: "eleven_multilingual_v2", label: "Multilingual V2" },
   { id: "eleven_flash_v2_5", label: "Flash v2.5" },
   { id: "eleven_turbo_v2_5", label: "Turbo v2.5" },
 ] as const;
 
 const BANGLA_MODELS = [
-  { id: "eleven_v3", label: "V3" },
   { id: "eleven_v4", label: "V4" },
   { id: "eleven_v4_turbo", label: "V4 Turbo" },
+  { id: "eleven_v3", label: "V3" },
 ] as const;
 
 const CLONED_MODELS = [{ id: "eleven_v4", label: "V4" }] as const;
 
-const LANGUAGE_OPTIONS = [
-  { code: "auto", label: "Auto-detect" },
-  { code: "en", label: "English" },
-  { code: "bn", label: "Bangla" },
-  { code: "hi", label: "Hindi" },
-  { code: "ur", label: "Urdu" },
-  { code: "ar", label: "Arabic" },
-  { code: "es", label: "Spanish" },
-  { code: "fr", label: "French" },
-  { code: "de", label: "German" },
-  { code: "pt", label: "Portuguese" },
-  { code: "it", label: "Italian" },
-  { code: "ja", label: "Japanese" },
-  { code: "ko", label: "Korean" },
-  { code: "zh", label: "Chinese" },
-  { code: "tr", label: "Turkish" },
-  { code: "ru", label: "Russian" },
-] as const;
+const AUTO_LANGUAGE_OPTION = { code: "auto", label: "Auto-detect" } as const;
 
 export const SapieLabTtsPanel: React.FC = () => {
   const {
@@ -106,25 +117,72 @@ export const SapieLabTtsPanel: React.FC = () => {
     refreshBilling,
   } = useSapieLabAuthStore();
 
-  const [mode, setMode] = useState<TtsMode>("global");
+  const initialPrefs = useMemo(
+    () => loadSapieLabPrefs<SapieLabTtsPrefs>(TTS_PREFS_KEY),
+    [],
+  );
+
+  const [mode, setMode] = useState<TtsMode>(
+    initialPrefs.mode === "bangla" ||
+      initialPrefs.mode === "cloned" ||
+      initialPrefs.mode === "global"
+      ? initialPrefs.mode
+      : "global",
+  );
   const [systemSettings, setSystemSettings] = useState<SapieLabSystemSettings | null>(null);
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
-  const [server, setServer] = useState<string>("");
-  const [model, setModel] = useState<string>("eleven_multilingual_v2");
-  const [language, setLanguage] = useState<string>("auto");
+  const [server, setServer] = useState<string>(
+    typeof initialPrefs.server === "string" ? initialPrefs.server : "",
+  );
+  const [model, setModel] = useState<string>(
+    typeof initialPrefs.model === "string" && initialPrefs.model
+      ? initialPrefs.model
+      : "eleven_v4",
+  );
+  const [language, setLanguage] = useState<string>(
+    typeof initialPrefs.language === "string" && initialPrefs.language
+      ? initialPrefs.language
+      : "auto",
+  );
   const [voices, setVoices] = useState<SapieLabVoice[]>([]);
   const [voiceSearch, setVoiceSearch] = useState("");
-  const [selectedVoiceId, setSelectedVoiceId] = useState("");
+  const [selectedVoiceId, setSelectedVoiceId] = useState(
+    typeof initialPrefs.selectedVoiceId === "string"
+      ? initialPrefs.selectedVoiceId
+      : "",
+  );
   const [isLoadingVoices, setIsLoadingVoices] = useState(false);
 
   const [text, setText] = useState("");
-  const [withTranscript, setWithTranscript] = useState(true);
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [stability, setStability] = useState(0.5);
-  const [similarity, setSimilarity] = useState(0.75);
-  const [speed, setSpeed] = useState(1.0);
-  const [styleExaggeration, setStyleExaggeration] = useState(0.0);
-  const [speakerBoost, setSpeakerBoost] = useState(true);
+  const [withTranscript, setWithTranscript] = useState(
+    typeof initialPrefs.withTranscript === "boolean"
+      ? initialPrefs.withTranscript
+      : true,
+  );
+  const [showAdvanced, setShowAdvanced] = useState(
+    typeof initialPrefs.showAdvanced === "boolean"
+      ? initialPrefs.showAdvanced
+      : false,
+  );
+  const [stability, setStability] = useState(
+    typeof initialPrefs.stability === "number" ? initialPrefs.stability : 0.5,
+  );
+  const [similarity, setSimilarity] = useState(
+    typeof initialPrefs.similarity === "number" ? initialPrefs.similarity : 0.75,
+  );
+  const [speed, setSpeed] = useState(
+    typeof initialPrefs.speed === "number" ? initialPrefs.speed : 1.0,
+  );
+  const [styleExaggeration, setStyleExaggeration] = useState(
+    typeof initialPrefs.styleExaggeration === "number"
+      ? initialPrefs.styleExaggeration
+      : 0.0,
+  );
+  const [speakerBoost, setSpeakerBoost] = useState(
+    typeof initialPrefs.speakerBoost === "boolean"
+      ? initialPrefs.speakerBoost
+      : true,
+  );
 
   const [isAutoTagging, setIsAutoTagging] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -154,6 +212,25 @@ export const SapieLabTtsPanel: React.FC = () => {
     if (!systemSettings) return [];
     return base.filter((opt) => systemSettings[opt.flag] === true);
   }, [mode, systemSettings]);
+
+  const languageOptions = useMemo(() => {
+    const filtered = ALL_LANGUAGES.filter(
+      (lang) =>
+        !lang.supportedModels?.length || lang.supportedModels.includes(model),
+    )
+      .map((lang) => ({ code: lang.code, label: lang.name }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    return [AUTO_LANGUAGE_OPTION, ...filtered];
+  }, [model]);
+
+  useEffect(() => {
+    if (
+      language !== "auto" &&
+      !languageOptions.some((opt) => opt.code === language)
+    ) {
+      setLanguage("auto");
+    }
+  }, [language, languageOptions]);
 
   const selectedVoice = useMemo(
     () => voices.find((v) => (v.providerVoiceId || v.id) === selectedVoiceId),
@@ -190,6 +267,36 @@ export const SapieLabTtsPanel: React.FC = () => {
       cancelled = true;
     };
   }, [isConnected]);
+
+  useEffect(() => {
+    saveSapieLabPrefs<SapieLabTtsPrefs>(TTS_PREFS_KEY, {
+      mode,
+      server,
+      model,
+      language,
+      selectedVoiceId,
+      withTranscript,
+      showAdvanced,
+      stability,
+      similarity,
+      speed,
+      styleExaggeration,
+      speakerBoost,
+    });
+  }, [
+    mode,
+    server,
+    model,
+    language,
+    selectedVoiceId,
+    withTranscript,
+    showAdvanced,
+    stability,
+    similarity,
+    speed,
+    styleExaggeration,
+    speakerBoost,
+  ]);
 
   useEffect(() => {
     if (mode === "cloned") return;
@@ -252,7 +359,7 @@ export const SapieLabTtsPanel: React.FC = () => {
         ? BANGLA_SERVERS.find((opt) => systemSettings[opt.flag] === true)?.id ?? ""
         : "";
       setServer(enabledBangla);
-      setModel("eleven_v3");
+      setModel("eleven_v4");
       setLanguage("bn");
     } else if (nextMode === "cloned") {
       setServer("tts-imprint-11l");
@@ -263,7 +370,7 @@ export const SapieLabTtsPanel: React.FC = () => {
         ? GLOBAL_SERVERS.find((opt) => systemSettings[opt.flag] === true)?.id ?? ""
         : "";
       setServer(enabledGlobal);
-      setModel("eleven_multilingual_v2");
+      setModel("eleven_v4");
       setLanguage("auto");
     }
   };
@@ -573,7 +680,7 @@ export const SapieLabTtsPanel: React.FC = () => {
                   <SelectValue placeholder="Select language" />
                 </SelectTrigger>
                 <SelectContent position="popper" className="max-h-60">
-                  {LANGUAGE_OPTIONS.map((opt) => (
+                  {languageOptions.map((opt) => (
                     <SelectItem key={opt.code} value={opt.code} className="text-xs">
                       {opt.label}
                     </SelectItem>

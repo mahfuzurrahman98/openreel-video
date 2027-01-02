@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -28,16 +28,49 @@ import {
   SapieLabPanelHeader,
   SapieLabPlanWarning,
 } from "./SapieLabConnectCard";
+import { loadSapieLabPrefs, saveSapieLabPrefs } from "./prefs";
+
+const SFX_PREFS_KEY = "sapielab-sfx-prefs";
+
+interface SapieLabSfxPrefs {
+  durationSeconds: number;
+  promptInfluence: number;
+  loop: boolean;
+  [key: string]: unknown;
+}
 
 export const SapieLabSfxPanel: React.FC = () => {
   const { accessToken, canUseAiGeneration, refreshBilling } = useSapieLabAuthStore();
   const isConnected = Boolean(accessToken);
 
+  const initialPrefs = useMemo(
+    () => loadSapieLabPrefs<SapieLabSfxPrefs>(SFX_PREFS_KEY),
+    [],
+  );
+
   const [title, setTitle] = useState("");
   const [prompt, setPrompt] = useState("");
-  const [durationSeconds, setDurationSeconds] = useState(4);
-  const [promptInfluence, setPromptInfluence] = useState(0.3);
-  const [loop, setLoop] = useState(false);
+  const [durationSeconds, setDurationSeconds] = useState(
+    typeof initialPrefs.durationSeconds === "number"
+      ? initialPrefs.durationSeconds
+      : 4,
+  );
+  const [promptInfluence, setPromptInfluence] = useState(
+    typeof initialPrefs.promptInfluence === "number"
+      ? initialPrefs.promptInfluence
+      : 0.3,
+  );
+  const [loop, setLoop] = useState(
+    typeof initialPrefs.loop === "boolean" ? initialPrefs.loop : false,
+  );
+
+  useEffect(() => {
+    saveSapieLabPrefs<SapieLabSfxPrefs>(SFX_PREFS_KEY, {
+      durationSeconds,
+      promptInfluence,
+      loop,
+    });
+  }, [durationSeconds, promptInfluence, loop]);
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);

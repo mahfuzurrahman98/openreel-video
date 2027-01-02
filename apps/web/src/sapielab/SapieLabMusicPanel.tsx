@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -34,6 +34,14 @@ import {
   SapieLabPanelHeader,
   SapieLabPlanWarning,
 } from "./SapieLabConnectCard";
+import { loadSapieLabPrefs, saveSapieLabPrefs } from "./prefs";
+
+const MUSIC_PREFS_KEY = "sapielab-music-prefs";
+
+interface SapieLabMusicPrefs {
+  vocalGender: "" | "f" | "m";
+  [key: string]: unknown;
+}
 
 interface GeneratedTrack {
   id: string;
@@ -48,10 +56,25 @@ export const SapieLabMusicPanel: React.FC = () => {
     useSapieLabAuthStore();
   const isConnected = Boolean(accessToken);
 
+  const initialPrefs = useMemo(
+    () => loadSapieLabPrefs<SapieLabMusicPrefs>(MUSIC_PREFS_KEY),
+    [],
+  );
+
   const [title, setTitle] = useState("");
   const [tags, setTags] = useState("");
   const [lyrics, setLyrics] = useState("");
-  const [vocalGender, setVocalGender] = useState<"" | "f" | "m">("");
+  const [vocalGender, setVocalGender] = useState<"" | "f" | "m">(
+    initialPrefs.vocalGender === "f" ||
+      initialPrefs.vocalGender === "m" ||
+      initialPrefs.vocalGender === ""
+      ? initialPrefs.vocalGender
+      : "",
+  );
+
+  useEffect(() => {
+    saveSapieLabPrefs<SapieLabMusicPrefs>(MUSIC_PREFS_KEY, { vocalGender });
+  }, [vocalGender]);
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);

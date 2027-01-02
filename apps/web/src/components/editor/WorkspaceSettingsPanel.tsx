@@ -94,7 +94,6 @@ export function WorkspaceSettingsPanel() {
         options={[
           { value: "project", label: "Project" },
           { value: "shortcuts", label: "Shortcuts" },
-          { value: "account", label: "Account" },
         ]}
       />
       <ScrollArea
@@ -297,35 +296,16 @@ export function WorkspaceSettingsPanel() {
             </>
           ) : (
             <>
-              <h3>
-                {tab === "shortcuts"
-                  ? t("KEYBOARD SHORTCUTS")
-                  : t("ACCOUNT & CONNECTIONS")}
-              </h3>
+              <h3>{t("KEYBOARD SHORTCUTS")}</h3>
               <p className="text-fg-3 text-xs mb-4">
-                {tab === "shortcuts"
-                  ? t("Customize the shortcuts for your editing workflow.")
-                  : t("Manage your AI providers, models and API keys.")}
+                {t("Customize the shortcuts for your editing workflow.")}
               </p>
               <Button
                 variant="secondary"
-                onClick={() =>
-                  tab === "shortcuts"
-                    ? keyboardShortcuts.runCommand("view.showShortcuts")
-                    : useSettingsStore.getState().openSettings("ai-editor")
-                }
+                onClick={() => keyboardShortcuts.runCommand("view.showShortcuts")}
               >
-                {t("Open")} {tab === "shortcuts" ? t("shortcut settings") : t("AI settings")}
+                {t("Open")} {t("shortcut settings")}
               </Button>
-              {tab === "account" && (
-                <Button
-                  variant="ghost"
-                  className="mt-2 text-xs"
-                  onClick={() => useSettingsStore.getState().openSettings()}
-                >
-                  {t("Editor preferences & API keys…")}
-                </Button>
-              )}
             </>
           )}
         </div>
