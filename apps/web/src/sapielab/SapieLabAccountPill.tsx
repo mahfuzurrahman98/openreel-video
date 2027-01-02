@@ -116,28 +116,28 @@ export const SapieLabAccountPill: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            className="h-6.5 rounded-full border-border bg-bg-2 px-2 text-[11px] font-medium text-fg hover:border-[#F24800]/50 hover:text-fg shrink-0 gap-1"
+            className="h-8 rounded-full border-border bg-bg-2 px-3 text-xs font-medium text-fg hover:border-[#F24800]/50 hover:text-fg shrink-0 gap-1.5"
             aria-label="Account and appearance"
           >
             {isRestoringSession ? (
               <RefreshCw
-                size={11}
+                size={12}
                 className="animate-spin text-[#F24800]"
                 aria-hidden
               />
             ) : (
               <>
                 <span
-                  className="h-1.5 w-1.5 rounded-full bg-fg-3"
+                  className="h-2 w-2 rounded-full bg-fg-3"
                   aria-hidden
                 />
                 <span>Sign in</span>
-                <ChevronDown size={10} className="text-fg-3" aria-hidden />
+                <ChevronDown size={12} className="text-fg-3" aria-hidden />
               </>
             )}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuContent align="end" className="w-60 p-1.5">
           {themeSection}
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -183,7 +183,7 @@ export const SapieLabAccountPill: React.FC = () => {
           variant="outline"
           size="sm"
           className={cn(
-            "h-6.5 rounded-full border-border bg-bg-2 pl-1 pr-1.5 text-[11px] font-medium text-fg hover:border-[#F24800]/50 shrink-0 gap-1",
+            "h-8 rounded-full border-border bg-bg-2 pl-1.5 pr-2.5 text-xs font-medium text-fg hover:border-[#F24800]/50 shrink-0 gap-1.5",
           )}
           aria-label="Account menu"
           title={
@@ -193,20 +193,20 @@ export const SapieLabAccountPill: React.FC = () => {
           }
         >
           <span
-            className="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#F24800]/15 text-[10px] font-semibold text-[#F24800] shrink-0"
+            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F24800]/15 text-[11px] font-semibold text-[#F24800] shrink-0"
             aria-hidden
           >
             {initial}
           </span>
           {shortName && (
-            <span className="max-w-[76px] truncate font-medium leading-none">
+            <span className="max-w-[96px] truncate font-medium leading-none">
               {shortName}
             </span>
           )}
-          <ChevronDown size={10} className="text-fg-3 shrink-0" aria-hidden />
+          <ChevronDown size={12} className="text-fg-3 shrink-0" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-60 p-1.5">
         <div className="px-2.5 py-2 space-y-0.5">
           {fullName && (
             <p className="text-xs font-semibold text-fg truncate">{fullName}</p>

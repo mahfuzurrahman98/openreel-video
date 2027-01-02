@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 200" fill="none">
+  <defs>
+    <linearGradient id="sapiecutWideLightBg" x1="20" y1="16" x2="180" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F24800"/>
+      <stop offset="100%" stop-color="#C93400"/>
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="url(#sapiecutWideLightBg)"/>
+  <path d="M 80 62 H 60 C 51.2 62 44 69.2 44 78 V 122 C 44 130.8 51.2 138 60 138 H 80" stroke="#FFFFFF" stroke-width="15.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 120 62 H 140 C 148.8 62 156 69.2 156 78 V 122 C 156 130.8 148.8 138 140 138 H 120" stroke="#FFFFFF" stroke-width="15.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 100 44 V 156" stroke="#FFFFFF" stroke-width="15.5" stroke-linecap="round"/>
+  <text x="234" y="140" fill="#3C3828" font-family="Outfit, 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif" font-size="128" font-weight="600" letter-spacing="-3">SapieCut</text>
+</svg>
