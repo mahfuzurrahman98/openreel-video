@@ -1,7 +1,7 @@
 {
   "name": "SapieCut",
   "short_name": "SapieCut",
-  "description": "AI-powered browser video and audio studio connected to SapieLab",
+  "description": "Browser-based video editing studio with timeline cutting, captions, and SapieLab AI audio.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1C1C1E",

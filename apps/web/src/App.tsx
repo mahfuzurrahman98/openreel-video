@@ -257,6 +257,27 @@ function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
+  const handleRecoverProject = useCallback(
+    async (saveId: string) => {
+      // Loading a snapshot updates the store before the hash navigation
+      // settles. Claim this /new visit so it cannot replace the snapshot.
+      hasHandledNewRoute.current = true;
+      handledNewKey.current = JSON.stringify(params);
+      newRequestId.current++;
+      setIsRecovering(true);
+      let success = false;
+      try {
+        success = await recover(saveId);
+        if (success) navigate("editor");
+        return success;
+      } finally {
+        if (!success) hasHandledNewRoute.current = false;
+        setIsRecovering(false);
+      }
+    },
+    [params, recover, navigate],
+  );
+
   const initialTab =
     route === "templates"
       ? "templates"
@@ -274,7 +295,13 @@ function App() {
           <SharePage shareId={params.shareId!} />
         </Suspense>
       ) : showWelcome ? (
-        <WelcomeScreen initialTab={initialTab} />
+        <WelcomeScreen
+          initialTab={initialTab}
+          recoverySummary={summary}
+          onRecoverProject={handleRecoverProject}
+          onDismissRecovery={dismiss}
+          onClearRecovery={clearAll}
+        />
       ) : !hasOpenProject ? (
         <LoadingSpinner
           message={
@@ -303,27 +330,11 @@ function App() {
           <SearchModal isOpen onClose={closeModal} />
         )}
       </Suspense>
-      {summary && (
+      {summary && !showWelcome && (
         <Suspense fallback={null}>
           <RecoveryDialog
             summary={summary}
-            onRecover={async (saveId) => {
-              // Loading a snapshot updates the store before the hash navigation
-              // settles. Claim this /new visit so it cannot replace the snapshot.
-              hasHandledNewRoute.current = true;
-              handledNewKey.current = JSON.stringify(params);
-              newRequestId.current++;
-              setIsRecovering(true);
-              let success = false;
-              try {
-                success = await recover(saveId);
-                if (success) navigate("editor");
-                return success;
-              } finally {
-                if (!success) hasHandledNewRoute.current = false;
-                setIsRecovering(false);
-              }
-            }}
+            onRecover={handleRecoverProject}
             onDismiss={dismiss}
             onClearAll={clearAll}
           />
